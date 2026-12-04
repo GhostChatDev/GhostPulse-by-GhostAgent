@@ -398,36 +398,17 @@ $('#signInForm').addEventListener('submit', event => {
     errorBox.textContent = 'Enter a valid work email.';
     errorBox.classList.remove('hidden'); return;
   }
-  async function sha256(text) {
-    const data = new TextEncoder().encode(text);
-    const digest = await crypto.subtle.digest('SHA-256', data);
-    return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
-  }
-  (async () => {
-    let saved = null;
-    try { saved = JSON.parse(localStorage.getItem('ghostpulse.account') || 'null'); } catch (_) {}
-    // Only the SHA-256 hash of the password is stored, never the password itself.
-    if (saved && saved.email === email) {
-      const given = await sha256(password);
-      if (saved.hash !== given) {
-        errorBox.textContent = "That password doesn't match this email. Use 'Forgot password?' to reset the demo.";
-        errorBox.classList.remove('hidden'); return;
-      }
-    }
-    if (!saved || saved.email !== email) {
-      const hash = await sha256(password);
-      try { localStorage.setItem('ghostpulse.account', JSON.stringify({email: email, hash: hash})); } catch (_) {}
-    }
-    errorBox.classList.add('hidden');
-    submit.disabled = true; submit.classList.add('is-loading'); submit.querySelector('.auth-label').textContent = 'Signing in…';
-    setTimeout(() => {
-      try { localStorage.setItem('ghostpulse.signedIn', '1'); } catch (_) {}
-      hideSignIn();
+  // Demo sign-in accepts any email and password; nothing is stored or checked,
+  // and it never calls crypto.subtle, so it also works over plain http.
+  errorBox.classList.add('hidden');
+  submit.disabled = true; submit.classList.add('is-loading'); submit.querySelector('.auth-label').textContent = 'Signing in…';
+  setTimeout(() => {
+    try { localStorage.setItem('ghostpulse.signedIn', '1'); } catch (_) {}
+    hideSignIn();
     submit.disabled = false; submit.classList.remove('is-loading'); submit.querySelector('.auth-label').textContent = 'Sign in';
     document.querySelector('#signInEmail').value = ''; document.querySelector('#signInPassword').value = '';
     toast('Signed in. Welcome back to your demo workspace.');
-    }, 700);
-  })();
+  }, 700);
 });
 $('#signInForgot').addEventListener('click', () => {
   try {
@@ -435,7 +416,7 @@ $('#signInForgot').addEventListener('click', () => {
     localStorage.removeItem('ghostpulse.signedIn');
   } catch (_) {}
   const errorBox = $('#signInError');
-  errorBox.textContent = 'Demo reset done: sign in with any password for this email.';
+  errorBox.textContent = 'This demo accepts any email and password, so just press Sign in.';
   errorBox.classList.remove('hidden');
 });
 $('#signOutButton').addEventListener('click', () => { try { localStorage.removeItem('ghostpulse.signedIn'); } catch (_) {} showSignIn(); });
