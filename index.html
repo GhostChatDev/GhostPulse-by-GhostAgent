@@ -399,14 +399,16 @@ $('#signInForm').addEventListener('submit', event => {
   errorBox.classList.add('hidden');
   submit.disabled = true; submit.classList.add('is-loading'); submit.querySelector('.auth-label').textContent = 'Signing in…';
   setTimeout(() => {
+    try { localStorage.setItem('ghostpulse.signedIn', '1'); } catch (_) {}
     hideSignIn();
     submit.disabled = false; submit.classList.remove('is-loading'); submit.querySelector('.auth-label').textContent = 'Sign in';
     document.querySelector('#signInEmail').value = ''; document.querySelector('#signInPassword').value = '';
     toast('Signed in. Welcome back to your demo workspace.');
   }, 700);
 });
-$('#signOutButton').addEventListener('click', showSignIn);
-load(); evaluateAll(false); save(); render(); showSignIn();
+$('#signOutButton').addEventListener('click', () => { try { localStorage.removeItem('ghostpulse.signedIn'); } catch (_) {} showSignIn(); });
+load(); evaluateAll(false); save(); render();
+(function isSignedIn() { try { return localStorage.getItem('ghostpulse.signedIn') === '1'; } catch (_) { return false; } })() ? hideSignIn() : showSignIn();
 clock = setInterval(() => { evaluateAll(); save(); render(); if (modalCheckId) openDetails(modalCheckId); },30000);
 window.ghostPulse = {getChecks:() => JSON.parse(JSON.stringify(state.checks)),tick:() => { evaluateAll(); save(); render(); }};
 </script>
