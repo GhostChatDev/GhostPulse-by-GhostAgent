@@ -1,0 +1,52 @@
+name: Ghost Pages
+on:
+  push:
+    branches: ["ghost-code/**"]
+  workflow_dispatch:
+# Least privilege (zizmor): the token only reads the code; a job asks for more only when it needs it.
+permissions:
+  contents: read
+concurrency:
+  group: ghost-pages
+  cancel-in-progress: true
+jobs:
+  publish:
+    # It pushes the built site to the ghost-pages branch.
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Build the site
+        run: |
+          OUT=.
+          if [ -f package.json ]; then
+            if [ -f package-lock.json ]; then npm ci; else npm install; fi
+            REPO_NAME="${GITHUB_REPOSITORY#*/}"
+            # Pages serves the site under /<repository>/: a Vite app is built for that address.
+            if npm ls vite >/dev/null 2>&1; then npx vite build --base="/$REPO_NAME/"
+            elif npm run | grep -qE "^  build$"; then npm run build; fi
+            for d in dist build out docs; do if [ -f "$d/index.html" ]; then OUT="$d"; break; fi; done
+          fi
+          if [ ! -f "$OUT/index.html" ]; then echo "::error::No index.html to publish: a site needs one (or a build that makes one)."; exit 1; fi
+          mkdir -p /tmp/site && cp -r "$OUT"/. /tmp/site/
+          # Never published: the git folder, secrets, packages, workflows.
+          rm -rf /tmp/site/.git /tmp/site/.github /tmp/site/node_modules /tmp/site/.env*
+          touch /tmp/site/.nojekyll
+      - name: Publish to the ghost-pages branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd /tmp/site
+          git init -q -b ghost-pages
+          git config user.name "Ghost Code"
+          git config user.email "ghost-code@users.noreply.github.com"
+          git add -A
+          git commit -qm "Publish ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ghost-pages
