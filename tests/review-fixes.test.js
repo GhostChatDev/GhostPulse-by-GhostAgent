@@ -56,9 +56,9 @@ test('a failed down email is sent again on a later run, and stops after the atte
   let works = false;
   const send = async (msg) => { sent.push(msg.kind); return works ? { ok: true, detail: 'sent' } : { ok: false, detail: 'Resend timed out' }; };
   let t = slot.getTime();
-  const tick = () => runDue({ now: new Date((t += 60_000) - 60_000), send });
+  const tick = () => runDue({ now: new Date((t += 60_000) - 60_000), send, confirmDelayMs: 1 });
 
-  await tick(); await tick(); await tick(); // third failure: down alert, email fails
+  await tick(); // three failures (one scheduled + two re-checks): down alert, email fails
   assert.deepEqual(sent, ['down']);
   works = true;
   await tick(); // still down: no new alert, but the failed one is retried

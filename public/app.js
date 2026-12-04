@@ -146,4 +146,11 @@ async function loadAlerts() {
   } catch (e) { $('alTable').hidden = true; $('alErr').textContent = `Couldn't load alerts: ${e.message}`; $('alErr').hidden = false; }
 }
 
+// Keep status and uptime current while the dashboard stays open (the server checks every minute).
+const REFRESH_MS = 30000;
+setInterval(() => {
+  if (document.hidden || $('app').hidden) return;
+  if (!$('tab-alerts').hidden) loadAlerts(); else loadMonitors();
+}, REFRESH_MS);
+
 boot();

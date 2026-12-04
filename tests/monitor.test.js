@@ -78,14 +78,15 @@ test('kill the target: down email after 3 failed checks, recovery email when it 
   const sent = [];
   const send = async (msg) => { sent.push(msg.kind); return { ok: true, detail: 'test' }; };
   let t = Date.now();
-  const tick = () => runDue({ now: new Date((t += 60_000)), send });
+  const tick = () => runDue({ now: new Date((t += 60_000)), send, confirmDelayMs: 1 });
 
   await tick();
+  assert.deepEqual(sent, [], 'no alert while the target is up');
   await close(target); // target killed
-  await tick(); await tick();
-  assert.deepEqual(sent, [], 'no alert before the third failure');
-  await tick();
+  await tick(); // first failure is confirmed by two quick re-checks in the same run
   assert.deepEqual(sent, ['down']);
+  const fails = await pool.query('SELECT count(*)::int AS n FROM checks WHERE monitor_id = $1 AND NOT ok', [m.id]);
+  assert.equal(fails.rows[0].n, 3, 'alert only after 3 consecutive failed checks');
   await tick();
   assert.deepEqual(sent, ['down'], 'no repeat while down');
 
