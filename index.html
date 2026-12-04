@@ -385,9 +385,17 @@ function hideSignIn() {
   signInScreen.setAttribute('aria-hidden','true');
   document.body.style.overflow = '';
 }
+// Dependency-free hash so a returning password can be compared without storing it
+// in plain text and without crypto.subtle (which needs a secure context). Not
+// meant to be cryptographically strong: this is a demo, never a real login.
+function demoHash(str) {
+  let h = 5381;
+  for (let i = 0; i < str.length; i++) { h = ((h << 5) + h + str.charCodeAt(i)) >>> 0; }
+  return 'h' + h;
+}
 $('#signInForm').addEventListener('submit', event => {
   event.preventDefault();
-  const email = String(document.querySelector('#signInEmail').value || '').trim();
+  const email = String(document.querySelector('#signInEmail').value || '').trim().toLowerCase();
   const password = document.querySelector('#signInPassword').value;
   const submit = $('#signInSubmit'); const errorBox = $('#signInError');
   if (!email || !password) {
@@ -398,8 +406,21 @@ $('#signInForm').addEventListener('submit', event => {
     errorBox.textContent = 'Enter a valid work email.';
     errorBox.classList.remove('hidden'); return;
   }
-  // Demo sign-in accepts any email and password; nothing is stored or checked,
-  // and it never calls crypto.subtle, so it also works over plain http.
+  // Demo authentication: a brand-new email accepts any password (simulated
+  // registration); a returning email must match its saved password, and the
+  // "Forgot password" link clears it so nobody is ever stuck. No crypto.subtle.
+  let account = null;
+  try { account = JSON.parse(localStorage.getItem('ghostpulse.account') || 'null'); } catch (_) { account = null; }
+  const key = demoHash(email);
+  if (!account || account.email !== key) { account = null; }
+  if (account) {
+    if (account.password !== demoHash(password)) {
+      errorBox.textContent = 'That password doesn\u2019t match this email. (Demo: use Forgot password to reset.)';
+      errorBox.classList.remove('hidden'); return;
+    }
+  } else {
+    try { localStorage.setItem('ghostpulse.account', JSON.stringify({ email: key, password: demoHash(password) })); } catch (_) {}
+  }
   errorBox.classList.add('hidden');
   submit.disabled = true; submit.classList.add('is-loading'); submit.querySelector('.auth-label').textContent = 'Signing in…';
   setTimeout(() => {
