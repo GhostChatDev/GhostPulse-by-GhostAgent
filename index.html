@@ -393,6 +393,12 @@ function demoHash(str) {
   for (let i = 0; i < str.length; i++) { h = ((h << 5) + h + str.charCodeAt(i)) >>> 0; }
   return 'h' + h;
 }
+function readAccounts() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('ghostpulse.accounts') || 'null');
+    return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+  } catch (_) { return {}; }
+}
 $('#signInForm').addEventListener('submit', event => {
   event.preventDefault();
   const email = String(document.querySelector('#signInEmail').value || '').trim().toLowerCase();
@@ -406,20 +412,18 @@ $('#signInForm').addEventListener('submit', event => {
     errorBox.textContent = 'Enter a valid work email.';
     errorBox.classList.remove('hidden'); return;
   }
-  // Demo authentication: a brand-new email accepts any password (simulated
-  // registration); a returning email must match its saved password, and the
-  // "Forgot password" link clears it so nobody is ever stuck. No crypto.subtle.
-  let account = null;
-  try { account = JSON.parse(localStorage.getItem('ghostpulse.account') || 'null'); } catch (_) { account = null; }
+  // Demo authentication, one saved password per email (keyed by a simple hash),
+  // so signing in as one person never overwrites another person's account.
+  // A brand-new email accepts any password (simulated registration); a returning
+  // email must match its own saved password. No crypto.subtle.
+  const accounts = readAccounts();
   const key = demoHash(email);
-  if (!account || account.email !== key) { account = null; }
-  if (account) {
-    if (account.password !== demoHash(password)) {
-      errorBox.textContent = 'That password doesn\u2019t match this email. (Demo: use Forgot password to reset.)';
-      errorBox.classList.remove('hidden'); return;
-    }
-  } else {
-    try { localStorage.setItem('ghostpulse.account', JSON.stringify({ email: key, password: demoHash(password) })); } catch (_) {}
+  if (accounts[key] === undefined) {
+    accounts[key] = demoHash(password);
+    try { localStorage.setItem('ghostpulse.accounts', JSON.stringify(accounts)); } catch (_) {}
+  } else if (accounts[key] !== demoHash(password)) {
+    errorBox.textContent = 'That password doesn\u2019t match this email. (Demo: use Forgot password to reset it.)';
+    errorBox.classList.remove('hidden'); return;
   }
   errorBox.classList.add('hidden');
   submit.disabled = true; submit.classList.add('is-loading'); submit.querySelector('.auth-label').textContent = 'Signing in…';
@@ -432,12 +436,19 @@ $('#signInForm').addEventListener('submit', event => {
   }, 700);
 });
 $('#signInForgot').addEventListener('click', () => {
-  try {
-    localStorage.removeItem('ghostpulse.account');
-    localStorage.removeItem('ghostpulse.signedIn');
-  } catch (_) {}
+  const email = String(document.querySelector('#signInEmail').value || '').trim().toLowerCase();
   const errorBox = $('#signInError');
-  errorBox.textContent = 'This demo accepts any email and password, so just press Sign in.';
+  const accounts = readAccounts();
+  const key = demoHash(email);
+  if (email && accounts[key] !== undefined) {
+    delete accounts[key];
+    try { localStorage.setItem('ghostpulse.accounts', JSON.stringify(accounts)); } catch (_) {}
+    errorBox.textContent = 'Demo: that email\u2019s saved password was cleared. Sign in with any password to re-register it.';
+  } else if (email) {
+    errorBox.textContent = 'Demo: no saved account for that email \u2014 just sign in to create one.';
+  } else {
+    errorBox.textContent = 'Type the email you want to reset, then tap this link.';
+  }
   errorBox.classList.remove('hidden');
 });
 $('#signOutButton').addEventListener('click', () => { try { localStorage.removeItem('ghostpulse.signedIn'); } catch (_) {} showSignIn(); });
