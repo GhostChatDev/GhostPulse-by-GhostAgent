@@ -1,0 +1,52 @@
+// Without DATABASE_URL the app must explain what to set, never crash with a 500.
+// Needs no database: it removes DATABASE_URL for this file only (each test file runs in its own process).
+import { test, before } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { existsSync } from 'node:fs';
+import { handle } from '../lib/app.js';
+
+const MESSAGE = 'Database not set up: add DATABASE_URL in Vercel → Settings → Environment Variables';
+let base;
+
+before(async () => {
+  delete process.env.DATABASE_URL;
+  const server = http.createServer(handle).listen(0, '127.0.0.1');
+  await new Promise((r) => server.once('listening', r));
+  server.unref();
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+
+test('/api/session explains the missing database instead of a 500', async () => {
+  const res = await fetch(`${base}/api/session`);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.ok(body.setup, 'session reports setup needed');
+  assert.ok(body.setup.missing.includes('DATABASE_URL'));
+  assert.equal(body.setup.message, MESSAGE);
+});
+
+test('the first screen shows the "Database not set up" page', async () => {
+  const res = await fetch(`${base}/`);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.match(html, /id="setup"/);
+  assert.match(html, /Database not set up/);
+});
+
+test('no route answers 500 when the database is missing', async () => {
+  const routes = [['GET', '/api/monitors'], ['GET', '/api/alerts'], ['POST', '/api/login'], ['GET', '/api/cron'],
+    ['GET', '/status/status'], ['GET', '/api/status/status']];
+  for (const [method, path] of routes) {
+    const res = await fetch(base + path, { method, headers: { 'content-type': 'application/json' }, body: method === 'POST' ? '{"password":"long-enough-1"}' : undefined });
+    assert.notEqual(res.status, 500, `${method} ${path} answered 500`);
+    if (path.startsWith('/api/')) {
+      assert.equal(res.status, 503, `${method} ${path}`);
+      assert.equal((await res.json()).error, MESSAGE);
+    }
+  }
+});
+
+test('the old browser-only demo is gone, so / is the real dashboard', () => {
+  assert.equal(existsSync(new URL('../index.html', import.meta.url)), false, 'root index.html still exists');
+});
