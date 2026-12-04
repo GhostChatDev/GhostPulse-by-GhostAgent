@@ -30,8 +30,26 @@ test('the first screen shows the "Database not set up" page', async () => {
   const res = await fetch(`${base}/`);
   assert.equal(res.status, 200);
   const html = await res.text();
-  assert.match(html, /id="setup"/);
-  assert.match(html, /Database not set up/);
+  // The setup section must be visible and the loading screen hidden, not just present in the markup.
+  assert.match(html, /<section id="setup" class="login">/, 'setup section is shown');
+  assert.doesNotMatch(html, /<section id="setup"[^>]*hidden/, 'setup section is not hidden');
+  assert.match(html, /<div id="loading" class="login" hidden>/, 'loading screen is hidden');
+  assert.match(html, /<p id="setupMsg">Database not set up/);
+});
+
+test('on Vercel with a database but no DASHBOARD_PASSWORD or CRON_SECRET, setup names the missing ones', async () => {
+  const saved = { ...process.env };
+  process.env.DATABASE_URL = 'postgres://unused@127.0.0.1:1/none';
+  process.env.VERCEL = '1';
+  delete process.env.DASHBOARD_PASSWORD; delete process.env.CRON_SECRET;
+  try {
+    const body = await (await fetch(`${base}/api/session`)).json();
+    assert.deepEqual(body.setup.missing, ['DASHBOARD_PASSWORD', 'CRON_SECRET']);
+    assert.match(body.setup.message, /DASHBOARD_PASSWORD and CRON_SECRET/);
+    const html = await (await fetch(`${base}/`)).text();
+    assert.match(html, /<section id="setup" class="login">/);
+    assert.match(html, /<p id="setupMsg">Setup not finished: add DASHBOARD_PASSWORD and CRON_SECRET/);
+  } finally { process.env = saved; }
 });
 
 test('no route answers 500 when the database is missing', async () => {
