@@ -37,3 +37,11 @@ CREATE TABLE IF NOT EXISTS alerts (
 );
 
 CREATE INDEX IF NOT EXISTS alerts_time ON alerts (created_at DESC);
+
+-- One row: the owner's password hash, set on first sign-in when DASHBOARD_PASSWORD is not configured.
+CREATE TABLE IF NOT EXISTS owner (
+  id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  password_hash text NOT NULL,
+  session_secret text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
