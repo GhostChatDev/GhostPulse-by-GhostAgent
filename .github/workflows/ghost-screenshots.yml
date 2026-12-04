@@ -201,7 +201,7 @@ jobs:
             exit 1
           fi
           fnbad="$(printf '%s
-          ' "$fnres" | grep '|' | grep -v '^__total__|')"
+          ' "$fnres" | grep '|' | grep -v '^__total__|' || true)"
           if [ -n "$fnbad" ]; then
             printf '%s
           ' "$fnbad" | while IFS='|' read -r fname problem; do
