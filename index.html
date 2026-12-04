@@ -406,7 +406,7 @@ $('#signInForm').addEventListener('submit', event => {
   }, 700);
 });
 $('#signOutButton').addEventListener('click', showSignIn);
-load(); evaluateAll(false); save(); render();
+load(); evaluateAll(false); save(); render(); showSignIn();
 clock = setInterval(() => { evaluateAll(); save(); render(); if (modalCheckId) openDetails(modalCheckId); },30000);
 window.ghostPulse = {getChecks:() => JSON.parse(JSON.stringify(state.checks)),tick:() => { evaluateAll(); save(); render(); }};
 </script>
