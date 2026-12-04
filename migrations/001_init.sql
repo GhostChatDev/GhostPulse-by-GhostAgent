@@ -24,6 +24,9 @@ CREATE TABLE IF NOT EXISTS checks (
   error text
 );
 
+-- true for the quick re-checks that confirm a failure; uptime counts only the scheduled check of each slot.
+ALTER TABLE checks ADD COLUMN IF NOT EXISTS confirm boolean NOT NULL DEFAULT false;
+
 CREATE INDEX IF NOT EXISTS checks_monitor_time ON checks (monitor_id, checked_at DESC);
 
 CREATE TABLE IF NOT EXISTS alerts (
@@ -54,7 +57,7 @@ LANGUAGE sql STABLE AS $$
     avg(c.response_ms) FILTER (WHERE c.status_code IS NOT NULL),
     count(*)
   FROM checks c
-  WHERE c.monitor_id = p_monitor_id
+  WHERE c.monitor_id = p_monitor_id AND NOT c.confirm
     AND c.checked_at > p_at - interval '30 days' AND c.checked_at <= p_at
 $$;
 
