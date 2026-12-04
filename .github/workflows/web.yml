@@ -2,6 +2,9 @@ name: Web App Build
 
 on:
   push:
+    branches: ['main']
+    paths: ['index.html', '.github/workflows/web.yml']
+  pull_request:
     paths: ['index.html', '.github/workflows/web.yml']
   workflow_dispatch:
 
