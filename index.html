@@ -118,7 +118,7 @@
       <div class="auth-error hidden" id="signInError" role="alert"></div>
       <button type="submit" class="auth-submit" id="signInSubmit"><span class="auth-spinner" aria-hidden="true"></span><span class="auth-label">Sign in</span></button>
     </form>
-    <button type="button" class="auth-forgot" id="signInForgot">Forgot password? (demo)</button>
+    <button type="button" class="auth-forgot" id="signInForgot">Can't sign in? (demo)</button>
     <p class="auth-foot">Demo build — new emails sign in with anything. Compliance badges are placeholders.</p>
   </section>
 </div>
@@ -422,7 +422,7 @@ $('#signInForm').addEventListener('submit', event => {
     accounts[key] = demoHash(password);
     try { localStorage.setItem('ghostpulse.accounts', JSON.stringify(accounts)); } catch (_) {}
   } else if (accounts[key] !== demoHash(password)) {
-    errorBox.textContent = 'That password doesn\u2019t match this email. (Demo: use Forgot password to reset it.)';
+    errorBox.textContent = 'That password doesn\u2019t match this email. Try the password you first set, or sign in with a different email.';
     errorBox.classList.remove('hidden'); return;
   }
   errorBox.classList.add('hidden');
@@ -438,16 +438,13 @@ $('#signInForm').addEventListener('submit', event => {
 $('#signInForgot').addEventListener('click', () => {
   const email = String(document.querySelector('#signInEmail').value || '').trim().toLowerCase();
   const errorBox = $('#signInError');
-  const accounts = readAccounts();
-  const key = demoHash(email);
-  if (email && accounts[key] !== undefined) {
-    delete accounts[key];
-    try { localStorage.setItem('ghostpulse.accounts', JSON.stringify(accounts)); } catch (_) {}
-    errorBox.textContent = 'Demo: that email\u2019s saved password was cleared. Sign in with any password to re-register it.';
-  } else if (email) {
-    errorBox.textContent = 'Demo: no saved account for that email \u2014 just sign in to create one.';
+  // A real app would email a reset link that proves ownership. This demo has no
+  // email server, and deleting a saved password on an unverified claim would let
+  // anyone take over an email on a shared browser — so we never clear accounts.
+  if (email) {
+    errorBox.textContent = 'Demo mode \u2014 there is no email server, so no reset link is sent and no saved password is cleared. Sign in with the password you first set for that email, or use a different email to start a new demo workspace.';
   } else {
-    errorBox.textContent = 'Type the email you want to reset, then tap this link.';
+    errorBox.textContent = 'Type the email you want help with, then tap this link.';
   }
   errorBox.classList.remove('hidden');
 });
