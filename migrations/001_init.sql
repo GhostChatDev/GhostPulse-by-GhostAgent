@@ -38,6 +38,10 @@ CREATE TABLE IF NOT EXISTS alerts (
 
 CREATE INDEX IF NOT EXISTS alerts_time ON alerts (created_at DESC);
 
+-- Email retry bookkeeping: how many sends were tried and when the last one started.
+ALTER TABLE alerts ADD COLUMN IF NOT EXISTS attempts integer NOT NULL DEFAULT 0;
+ALTER TABLE alerts ADD COLUMN IF NOT EXISTS last_attempt_at timestamptz NOT NULL DEFAULT now();
+
 -- Uptime % (24h, 7d, 30d) and average response time for one monitor, as of a given moment.
 CREATE OR REPLACE FUNCTION monitor_uptime(p_monitor_id integer, p_at timestamptz)
 RETURNS TABLE (up24 numeric, up7 numeric, up30 numeric, avg24 numeric, avg30 numeric, n30 bigint)

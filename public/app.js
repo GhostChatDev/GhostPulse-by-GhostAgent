@@ -31,7 +31,9 @@ async function boot() {
     setBrand(s.brand);
     $('loginHint').textContent = s.password === 'setup'
       ? 'First sign-in: the password you enter now (8+ characters) becomes the dashboard password.'
-      : 'Enter the dashboard password.';
+      : s.password === 'unconfigured'
+        ? 'Sign-in is off: set DASHBOARD_PASSWORD in the deployment settings, then reload.'
+        : 'Enter the dashboard password.';
     if (s.authed) { show('app'); loadMonitors(); } else show('login');
   } catch (e) {
     show('login'); $('loginErr').textContent = `Can't reach the server: ${e.message}`; $('loginErr').hidden = false;

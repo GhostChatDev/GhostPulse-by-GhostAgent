@@ -34,7 +34,9 @@ npm start                                # http://localhost:3000
 
 The database tables are created on first start from `migrations/001_init.sql`. Locally, `server.js` runs the scheduler every 30 seconds (set `LOCAL_SCHEDULER=off` to stop it).
 
-The first password you enter on the dashboard becomes the dashboard password, unless you set `DASHBOARD_PASSWORD`.
+Locally, the first password you enter on the dashboard becomes the dashboard password, unless you set `DASHBOARD_PASSWORD`. On Vercel (or with `NODE_ENV=production`) that first-sign-in setup is switched off and `DASHBOARD_PASSWORD` is required, so a stranger can't claim a public deployment.
+
+Checks run on a fixed schedule from when the monitor was added, so a cron run that arrives a few seconds late doesn't skip a check. If an alert email fails (for example Resend times out), it is retried on the next runs, up to 5 attempts; every attempt is logged on the alert.
 
 ## Deploy on Vercel + Neon + Resend
 
@@ -45,7 +47,7 @@ The first password you enter on the dashboard becomes the dashboard password, un
 | Variable | Needed | What it is |
 |---|---|---|
 | `DATABASE_URL` | yes | Neon connection string |
-| `DASHBOARD_PASSWORD` | recommended | the one dashboard password |
+| `DASHBOARD_PASSWORD` | yes | the one dashboard password (sign-in stays off until it is set) |
 | `SESSION_SECRET` | recommended | a long random string for signing sessions |
 | `CRON_SECRET` | yes | a long random string; Vercel cron sends it to `/api/cron` |
 | `RESEND_API_KEY` | yes | your Resend key |
