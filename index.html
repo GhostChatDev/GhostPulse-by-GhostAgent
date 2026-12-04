@@ -396,10 +396,17 @@ $('#signInForm').addEventListener('submit', event => {
     errorBox.textContent = 'Enter a valid work email.';
     errorBox.classList.remove('hidden'); return;
   }
+  try {
+    var saved = JSON.parse(localStorage.getItem('ghostpulse.account') || 'null');
+    if (saved && saved.email === email && saved.password !== password) {
+      errorBox.textContent = 'Incorrect email or password.';
+      errorBox.classList.remove('hidden'); return;
+    }
+  } catch (_) {}
   errorBox.classList.add('hidden');
   submit.disabled = true; submit.classList.add('is-loading'); submit.querySelector('.auth-label').textContent = 'Signing in…';
   setTimeout(() => {
-    try { localStorage.setItem('ghostpulse.signedIn', '1'); } catch (_) {}
+    try { localStorage.setItem('ghostpulse.account', JSON.stringify({email: email, password: password})); localStorage.setItem('ghostpulse.signedIn', '1'); } catch (_) {}
     hideSignIn();
     submit.disabled = false; submit.classList.remove('is-loading'); submit.querySelector('.auth-label').textContent = 'Sign in';
     document.querySelector('#signInEmail').value = ''; document.querySelector('#signInPassword').value = '';
