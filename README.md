@@ -1,6 +1,6 @@
 # GhostPulse
 
-A small uptime monitor for one business. It checks your websites on a schedule, keeps the history in Postgres, emails you when a site goes down and again when it comes back, and gives you a public status page.
+Uptime monitoring for small teams. It checks your websites on a schedule, keeps the history in Postgres, emails you when a site goes down and again when it comes back, and gives you a public status page.
 
 ## What it does
 
@@ -14,11 +14,10 @@ A small uptime monitor for one business. It checks your websites on a schedule, 
 ## What it does not do
 
 - No billing, subscriptions, SMS, users, roles or teams.
-- No compliance certifications (no HIPAA or SOC 2 claims).
 - No checks more often than once a minute, and no checks from several regions.
 - No incident notes or maintenance windows.
 
-The `index.html` file at the top of the repository is an older browser-only demo (data stays in your browser). It is not the monitor.
+The `index.html` file at the top of the repository is a static preview with sample data. It is not the monitor: the monitor is `server.js` / `api/index.js` with a Neon database, cron checks and alert emails.
 
 ## Run it locally
 
@@ -38,11 +37,13 @@ Locally, the first password you enter on the dashboard becomes the dashboard pas
 
 Checks run on a fixed schedule from when the monitor was added, so a cron run that arrives a few seconds late doesn't skip a check. If an alert email fails (for example Resend times out), it is retried on the next runs, up to 5 attempts; every attempt is logged on the alert.
 
-## Deploy on Vercel + Neon + Resend
+## Deploy on Vercel
 
-1. Create a Neon Postgres database and copy its connection string.
-2. Create a Resend API key and verify the domain you send from.
-3. Import this repository in Vercel and set these environment variables:
+1. **Get your keys.** Create a Neon Postgres database and copy its connection string, then create a Resend API key and verify the domain you send alerts from.
+2. **Import and configure.** In Vercel, choose Add New → Project, import this repository, and add the environment variables listed in `.env.example` (table below). `DATABASE_URL`, `DASHBOARD_PASSWORD`, `CRON_SECRET`, `RESEND_API_KEY` and `ALERT_EMAIL` are required.
+3. **Deploy and check.** Press Deploy. `vercel.json` already sends every path to the app and runs `/api/cron` every minute. Open your Vercel URL, sign in with your dashboard password, add a monitor and press Check now.
+
+Environment variables:
 
 | Variable | Needed | What it is |
 |---|---|---|
@@ -58,7 +59,7 @@ Checks run on a fixed schedule from when the monitor was added, so a cron run th
 | `BUSINESS_LOGO_URL` | no | logo shown on the status page |
 | `BRAND_ACCENT` | no | accent colour as `#RRGGBB` |
 
-4. Add a cron job in `vercel.json` that calls `/api/cron` every minute:
+The cron job in `vercel.json` calls `/api/cron` every minute:
 
 ```json
 { "crons": [{ "path": "/api/cron", "schedule": "* * * * *" }] }
