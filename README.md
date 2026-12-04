@@ -17,7 +17,7 @@ Uptime monitoring for small teams. It checks your websites on a schedule, keeps 
 - No checks more often than once a minute, and no checks from several regions.
 - No incident notes or maintenance windows.
 
-The `index.html` file at the top of the repository is a static preview with sample data. It is not the monitor: the monitor is `server.js` / `api/index.js` with a Neon database, cron checks and alert emails.
+The monitor is `server.js` / `api/index.js` with a Neon database, cron checks and alert emails; `/` serves the dashboard (`public/dashboard.html`). If `DATABASE_URL` is missing, every page says "Database not set up" instead of failing. `npm run build` also writes `dist/index.html`, a short overview page for GitHub Pages that links to the deploy steps.
 
 ## Run it locally
 

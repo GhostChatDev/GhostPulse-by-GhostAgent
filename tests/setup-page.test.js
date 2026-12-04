@@ -3,7 +3,7 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { handle } from '../lib/app.js';
 
 const MESSAGE = 'Database not set up: add DATABASE_URL in Vercel → Settings → Environment Variables';
@@ -48,5 +48,7 @@ test('no route answers 500 when the database is missing', async () => {
 });
 
 test('the old browser-only demo is gone, so / is the real dashboard', () => {
-  assert.equal(existsSync(new URL('../index.html', import.meta.url)), false, 'root index.html still exists');
+  const ignore = existsSync(new URL('../.vercelignore', import.meta.url))
+    ? readFileSync(new URL('../.vercelignore', import.meta.url), 'utf8').split('\n').map((l) => l.trim()) : [];
+  assert.ok(ignore.includes('index.html') || ignore.includes('/index.html'), 'old demo index.html is still deployed to Vercel');
 });

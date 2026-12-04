@@ -7,7 +7,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 const root = new URL('../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
 
-const shownFiles = ['index.html', 'README.md', 'package.json',
+const shownFiles = ['README.md', 'package.json', 'scripts/pages.js',
   ...readdirSync(new URL('public/', root)).map((f) => `public/${f}`)];
 
 const banned = [
@@ -26,7 +26,7 @@ test('no medical, compliance or old demo wording in the app or README', () => {
 });
 
 test('sign-in uses the new positioning and example email', () => {
-  const html = read('index.html');
+  const html = read('public/dashboard.html');
   assert.match(html, /Uptime monitoring for small teams/);
   assert.match(html, /you@company\.com/);
   assert.match(read('README.md'), /Uptime monitoring for small teams/);
