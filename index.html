@@ -17,6 +17,36 @@
     @media(max-width:1000px){.sidebar{width:205px}.main{margin-left:205px}.content,.topbar{padding-left:24px;padding-right:24px}.stats{gap:10px}.stat{padding:16px}.stat-value{font-size:24px}.stat-foot{font-size:10px}.insight{align-items:flex-start}.desktop-only{display:none}}
     @media(max-width:760px){.sidebar{transform:translateX(-100%);transition:transform .2s;width:238px}.sidebar.open{transform:translateX(0)}.main{margin-left:0}.topbar{height:59px;padding:0 17px}.mobile-menu{display:grid}.mobile-brand{display:flex;font-weight:700;align-items:center;gap:7px;font-size:16px}.mobile-brand .brand-mark{width:25px;height:25px}.breadcrumb,.help{display:none}.content{padding:25px 17px 40px}.page-heading{align-items:flex-start;margin-bottom:24px}.page-heading h1{font-size:24px}.page-heading p{font-size:11px}.page-heading .primary{padding:10px 12px}.page-heading .primary span{display:none}.stats{grid-template-columns:1fr 1fr}.stat{padding:15px}.stat-value{margin-top:9px}.insight{padding:13px}.insight .text-button{display:none}.panel-head{padding:15px;flex-wrap:wrap}.filters{padding:0 15px 14px}.search{max-width:none}.desktop-table{display:none}.mobile-cards{display:block}.mobile-check{padding:16px 15px;border-bottom:1px solid var(--line);cursor:pointer}.mobile-check:last-child{border:0}.mobile-check-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.mobile-check .check-name{min-width:0}.mobile-meta{display:flex;justify-content:space-between;color:#89948d;font-size:10px}.mobile-overlay{position:fixed;inset:0;background:#0005;z-index:15}.form-row{grid-template-columns:1fr;gap:0}.modal{max-height:95vh}.modal-head,.modal-body{padding-left:19px;padding-right:19px}.modal-actions{padding:14px 19px}.overlay{padding:12px}.toast{right:15px;bottom:15px}.footer-note{line-height:1.6}}
     @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+    /* ---- Sign-in screen (clinical green accent) ---- */
+    .auth{position:fixed;inset:0;z-index:60;background:linear-gradient(180deg,#f2f8f5 0%,#e9f2ee 100%);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;opacity:0;transition:opacity .22s ease}
+    .auth.auth-enter{opacity:1}
+    .auth-card{width:100%;max-width:400px;background:#fff;border:1px solid #e0ebe5;border-radius:12px;box-shadow:0 20px 60px #12352614;padding:32px;transform:translateY(12px);transition:transform .34s ease}
+    .auth.auth-enter .auth-card{transform:none}
+    .auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+    .auth-mark{width:40px;height:40px;border-radius:12px;background:#0f9d6e;display:grid;place-items:center;color:#fff;flex:none}
+    .auth-mark svg{width:22px;height:22px}
+    .auth-brand strong{display:block;font-size:20px;letter-spacing:-.5px;color:#15291f;font-weight:750}
+    .auth-brand span{display:block;font-size:13px;color:#6b7a72}
+    .auth-card h1{font-size:32px;line-height:1.12;letter-spacing:-1px;margin:0 0 8px;color:#15291f;font-weight:700}
+    .auth-sub{font-size:14px;line-height:1.6;color:#5f6d66;margin:0 0 24px}
+    .trust{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px}
+    .trust span{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#0f7a57;background:#e9f6f0;border:1px solid #cfeadd;border-radius:12px;padding:6px 10px}
+    .trust svg{width:14px;height:14px}
+    .field.auth-field{margin-bottom:16px}
+    .field.auth-field label{font-size:13px}
+    .field.auth-field input{font-size:14px;padding:12px 14px;border-radius:12px}
+    .auth-error{display:flex;align-items:center;font-size:13px;color:#b3453c;background:#fcefec;border:1px solid #f3d3cd;border-radius:12px;padding:10px 12px;margin-bottom:16px}
+    .auth-submit{width:100%;background:#0f9d6e;color:#fff;border:1px solid #0f9d6e;border-radius:12px;padding:13px 16px;font-size:14px;font-weight:650;display:flex;align-items:center;justify-content:center;gap:8px;transition:background .15s ease,transform .15s ease}
+    .auth-submit:hover:not(:disabled){background:#0c8a61}
+    .auth-submit:active:not(:disabled){transform:translateY(1px)}
+    .auth-submit:disabled{cursor:default;opacity:.7}
+    .auth-submit .auth-spinner{display:none;width:16px;height:16px;border:2px solid #ffffff66;border-top-color:#fff;border-radius:50%;animation:authspin .7s linear infinite}
+    .auth-submit.is-loading .auth-spinner{display:block}
+    @keyframes authspin{to{transform:rotate(360deg)}}
+    .auth-foot{font-size:12px;color:#8a968f;text-align:center;margin:16px 0 0}
+    .signout{margin-left:auto;border:0;background:transparent;color:#9fb1a8;width:30px;height:30px;border-radius:7px;display:grid;place-items:center}
+    .signout:hover{background:#ffffff12;color:#fff}
+    .signout svg{width:16px;height:16px;margin-left:0}
   </style>
 </head>
 <body>
@@ -36,6 +66,7 @@
   <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7ZM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3A1.7 1.7 0 0 0 10 3v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-signout" viewBox="0 0 24 24"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3M16 17l5-5-5-5M21 12H9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </defs></svg>
 <div id="mobileOverlay" class="mobile-overlay hidden"></div>
 <aside class="sidebar" id="sidebar">
@@ -49,7 +80,7 @@
   </nav>
   <p class="nav-label" style="margin-top:26px">Manage</p>
   <nav class="nav"><button data-nav="integrations"><svg><use href="#i-bell"/></svg>Integrations</button><button data-nav="settings"><svg><use href="#i-settings"/></svg>Settings</button></nav>
-  <div class="sidebar-bottom"><div class="mini-status"><div><span class="pulse-dot"></span>All systems operational</div><small>Monitoring every 30 seconds</small></div><div class="user"><span class="avatar">GC</span><div><strong>Ghost Chat Dev</strong><small>Local workspace</small></div></div></div>
+  <div class="sidebar-bottom"><div class="mini-status"><div><span class="pulse-dot"></span>All systems operational</div><small>Monitoring every 30 seconds</small></div><div class="user"><span class="avatar">GC</span><div><strong>Ghost Chat Dev</strong><small>Local workspace</small></div><button class="signout" id="signOutButton" aria-label="Sign out"><svg><use href="#i-signout"/></svg></button></div></div>
 </aside>
 <main class="main">
   <header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-button mobile-menu" id="menuButton" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar"><svg><use href="#i-menu"/></svg></button><div class="mobile-brand"><span class="brand-mark"><svg><use href="#i-pulse"/></svg></span>GhostPulse</div><div class="breadcrumb">Ghost HQ <span style="margin:0 8px">/</span> <strong id="breadcrumb">Overview</strong></div></div><div class="top-actions"><button class="help" id="helpButton">Documentation</button><button class="icon-button" id="notificationButton" aria-label="View incidents"><svg><use href="#i-bell"/></svg><span class="notification-dot" id="notificationDot"></span></button></div></header>
@@ -71,6 +102,24 @@
     <p class="footer-note"><span>●</span> GhostPulse is watching. Browser MVP — your checks are saved on this device.</p>
   </div>
 </main>
+<div class="auth hidden" id="signInScreen" aria-hidden="true">
+  <section class="auth-card" role="region" aria-label="Sign in to GhostPulse">
+    <div class="auth-brand"><span class="auth-mark"><svg aria-hidden="true"><use href="#i-pulse"/></svg></span><div><strong>GhostPulse</strong><span>Clinical reliability monitoring</span></div></div>
+    <h1>Keep every clinical system alive.</h1>
+    <p class="auth-sub">Quiet, HIPAA-ready monitoring that watches your scheduled jobs and alerts the right person before patients notice.</p>
+    <div class="trust" aria-label="Compliance">
+      <span><svg aria-hidden="true"><use href="#i-check"/></svg> HIPAA-ready</span>
+      <span><svg aria-hidden="true"><use href="#i-check"/></svg> SOC 2 Type II</span>
+    </div>
+    <form id="signInForm" novalidate>
+      <div class="field auth-field"><label for="signInEmail">Work email</label><input id="signInEmail" type="email" name="email" autocomplete="username" placeholder="you@hospital.org"></div>
+      <div class="field auth-field"><label for="signInPassword">Password</label><input id="signInPassword" type="password" name="password" autocomplete="current-password" placeholder="••••••••"></div>
+      <div class="auth-error hidden" id="signInError" role="alert"></div>
+      <button type="submit" class="auth-submit" id="signInSubmit"><span class="auth-spinner" aria-hidden="true"></span><span class="auth-label">Sign in</span></button>
+    </form>
+    <p class="auth-foot">Demo build — any credentials work. Compliance badges are placeholders.</p>
+  </section>
+</div>
 <div id="modalRoot"></div><div id="toastRoot" aria-live="polite"></div>
 <script>
 'use strict';
@@ -320,6 +369,43 @@ $('#menuButton').addEventListener('click',() => { $('#sidebar').classList.add('o
 $('#mobileOverlay').addEventListener('click',closeMobile);
 $('#checksContainer').addEventListener('click',event => { if (event.target.closest('[data-action="new"]')) openNewCheck(); });
 document.addEventListener('keydown',event => { if (event.key === 'Escape') { closeModal(); closeMobile(); } });
+// ---- Sign-in gate (mock, accepts anything) ----
+const signInScreen = $('#signInScreen');
+function showSignIn() {
+  signInScreen.classList.remove('hidden');
+  signInScreen.setAttribute('aria-hidden','false');
+  requestAnimationFrame(() => requestAnimationFrame(() => signInScreen.classList.add('auth-enter')));
+  document.body.style.overflow = 'hidden';
+}
+function hideSignIn() {
+  signInScreen.classList.add('hidden');
+  signInScreen.classList.remove('auth-enter');
+  signInScreen.setAttribute('aria-hidden','true');
+  document.body.style.overflow = '';
+}
+$('#signInForm').addEventListener('submit', event => {
+  event.preventDefault();
+  const email = String(document.querySelector('#signInEmail').value || '').trim();
+  const password = document.querySelector('#signInPassword').value;
+  const submit = $('#signInSubmit'); const errorBox = $('#signInError');
+  if (!email || !password) {
+    errorBox.textContent = 'Enter your work email and password to continue.';
+    errorBox.classList.remove('hidden'); return;
+  }
+  if (!/.+@.+\..+/.test(email)) {
+    errorBox.textContent = 'Enter a valid work email.';
+    errorBox.classList.remove('hidden'); return;
+  }
+  errorBox.classList.add('hidden');
+  submit.disabled = true; submit.classList.add('is-loading'); submit.querySelector('.auth-label').textContent = 'Signing in…';
+  setTimeout(() => {
+    hideSignIn();
+    submit.disabled = false; submit.classList.remove('is-loading'); submit.querySelector('.auth-label').textContent = 'Sign in';
+    document.querySelector('#signInEmail').value = ''; document.querySelector('#signInPassword').value = '';
+    toast('Signed in. Welcome back to your demo workspace.');
+  }, 700);
+});
+$('#signOutButton').addEventListener('click', showSignIn);
 load(); evaluateAll(false); save(); render();
 clock = setInterval(() => { evaluateAll(); save(); render(); if (modalCheckId) openDetails(modalCheckId); },30000);
 window.ghostPulse = {getChecks:() => JSON.parse(JSON.stringify(state.checks)),tick:() => { evaluateAll(); save(); render(); }};
