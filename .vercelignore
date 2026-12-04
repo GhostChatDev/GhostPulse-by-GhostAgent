@@ -1,0 +1,3 @@
+# The old browser-only demo page; Vercel must serve the real dashboard at / instead.
+/index.html
+dist

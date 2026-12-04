@@ -17,7 +17,7 @@
     @media(max-width:1000px){.sidebar{width:205px}.main{margin-left:205px}.content,.topbar{padding-left:24px;padding-right:24px}.stats{gap:10px}.stat{padding:16px}.stat-value{font-size:24px}.stat-foot{font-size:10px}.insight{align-items:flex-start}.desktop-only{display:none}}
     @media(max-width:760px){.sidebar{transform:translateX(-100%);transition:transform .2s;width:238px}.sidebar.open{transform:translateX(0)}.main{margin-left:0}.topbar{height:59px;padding:0 17px}.mobile-menu{display:grid}.mobile-brand{display:flex;font-weight:700;align-items:center;gap:7px;font-size:16px}.mobile-brand .brand-mark{width:25px;height:25px}.breadcrumb,.help{display:none}.content{padding:25px 17px 40px}.page-heading{align-items:flex-start;margin-bottom:24px}.page-heading h1{font-size:24px}.page-heading p{font-size:11px}.page-heading .primary{padding:10px 12px}.page-heading .primary span{display:none}.stats{grid-template-columns:1fr 1fr}.stat{padding:15px}.stat-value{margin-top:9px}.insight{padding:13px}.insight .text-button{display:none}.panel-head{padding:15px;flex-wrap:wrap}.filters{padding:0 15px 14px}.search{max-width:none}.desktop-table{display:none}.mobile-cards{display:block}.mobile-check{padding:16px 15px;border-bottom:1px solid var(--line);cursor:pointer}.mobile-check:last-child{border:0}.mobile-check-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.mobile-check .check-name{min-width:0}.mobile-meta{display:flex;justify-content:space-between;color:#89948d;font-size:10px}.mobile-overlay{position:fixed;inset:0;background:#0005;z-index:15}.form-row{grid-template-columns:1fr;gap:0}.modal{max-height:95vh}.modal-head,.modal-body{padding-left:19px;padding-right:19px}.modal-actions{padding:14px 19px}.overlay{padding:12px}.toast{right:15px;bottom:15px}.footer-note{line-height:1.6}}
     @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
-    /* ---- Sign-in screen (clinical green accent) ---- */
+    /* ---- Sign-in screen (green accent) ---- */
     .auth{position:fixed;inset:0;z-index:60;background:linear-gradient(180deg,#f2f8f5 0%,#e9f2ee 100%);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;opacity:0;transition:opacity .22s ease}
     .auth.auth-enter{opacity:1}
     .auth-card{width:100%;max-width:400px;background:#fff;border:1px solid #e0ebe5;border-radius:12px;box-shadow:0 20px 60px #12352614;padding:32px;transform:translateY(12px);transition:transform .34s ease}
@@ -103,23 +103,23 @@
       <div id="checksContainer"></div>
       <div class="panel-foot"><span id="resultCount">0 checks</span><span class="view-link">Updated <span id="updatedTime">just now</span></span></div>
     </section>
-    <p class="footer-note"><span>●</span> GhostPulse is watching. Browser MVP — your checks are saved on this device.</p>
+    <p class="footer-note"><span>●</span> GhostPulse preview with sample checks. The real monitor runs on your server with a Neon database.</p>
   </div>
 </main>
 <div class="auth hidden" id="signInScreen" aria-hidden="true">
   <section class="auth-card" role="region" aria-label="Sign in to GhostPulse">
-    <div class="auth-brand"><span class="auth-mark"><svg aria-hidden="true"><use href="#i-pulse"/></svg></span><div><strong>GhostPulse</strong><span>Clinical reliability monitoring</span></div></div>
-    <h1>Keep every clinical system alive.</h1>
-    <p class="auth-sub">Browser demo of GhostPulse. The real uptime monitor runs on the server: see the README to deploy it.</p>
+    <div class="auth-brand"><span class="auth-mark"><svg aria-hidden="true"><use href="#i-pulse"/></svg></span><div><strong>GhostPulse</strong><span>Uptime monitoring for small teams</span></div></div>
+    <h1>Uptime monitoring for small teams.</h1>
+    <p class="auth-sub">GhostPulse checks your sites on a schedule, stores every check in a Neon database and emails you when a site goes down and when it recovers. This page is a preview with sample data: see the README to deploy it.</p>
     <form id="signInForm" novalidate>
-      <div class="field auth-field"><label for="signInEmail">Work email</label><input id="signInEmail" type="email" name="email" autocomplete="username" placeholder="you@hospital.org"></div>
+      <div class="field auth-field"><label for="signInEmail">Work email</label><input id="signInEmail" type="email" name="email" autocomplete="username" placeholder="you@company.com"></div>
       <div class="field auth-field"><label for="signInPassword">Password</label><input id="signInPassword" type="password" name="password" autocomplete="current-password" placeholder="••••••••"></div>
       <div class="auth-error hidden" id="signInError" role="alert"></div>
       <button type="submit" class="auth-submit" id="signInSubmit"><span class="auth-spinner" aria-hidden="true"></span><span class="auth-label">Sign in</span></button>
     </form>
-    <button type="button" class="auth-forgot" id="signInForgot" aria-expanded="false" aria-controls="demoRecovery">Can't sign in? (demo)</button>
-    <button type="button" class="auth-recovery hidden" id="demoRecovery">Open a fresh demo workspace</button>
-    <p class="auth-foot">Demo build — new emails sign in with anything. Returning emails use the password first saved on this device.</p>
+    <button type="button" class="auth-forgot" id="signInForgot" aria-expanded="false" aria-controls="demoRecovery">Can't sign in?</button>
+    <button type="button" class="auth-recovery hidden" id="demoRecovery">Open a fresh preview</button>
+    <p class="auth-foot">Preview only. The deployed app has one dashboard password, set as DASHBOARD_PASSWORD.</p>
   </section>
 </div>
 <div id="modalRoot"></div><div id="toastRoot" aria-live="polite"></div>
@@ -282,7 +282,7 @@ function modalHeader(title, subtitle) {
   return `<div class="modal-head"><div><h2 id="modalTitle">${esc(title)}</h2><p>${esc(subtitle)}</p></div><button class="close" data-close aria-label="Close dialog">×</button></div>`;
 }
 function openNewCheck() {
-  openModal(`${modalHeader('Create a heartbeat check','Tell us when to expect your job. We’ll watch for the silence.')}<form id="newCheckForm"><div class="modal-body"><div class="field"><label for="checkName">Check name</label><input id="checkName" name="name" required maxlength="100" placeholder="e.g. Nightly database backup" autocomplete="off"></div><div class="field"><label for="checkDescription">Description <span style="font-weight:400;color:var(--muted)">(optional)</span></label><textarea id="checkDescription" name="description" maxlength="10000" placeholder="What does this job do?"></textarea></div><div class="form-row"><div class="field"><label for="checkPeriod">Expected every</label><input id="checkPeriod" name="period" type="number" required min="1" max="525600" value="1"></div><div class="field"><label for="checkUnit">Time unit</label><select id="checkUnit" name="unit"><option value="minutes">Minutes</option><option value="hours" selected>Hours</option><option value="days">Days</option></select></div></div><div class="form-row"><div class="field"><label for="checkGrace">Grace period (minutes)</label><input id="checkGrace" name="grace" type="number" required min="1" max="525600" value="10"><small>Extra time before a missed ping becomes an incident.</small></div><div class="field"><label for="checkTags">Tags</label><input id="checkTags" name="tags" maxlength="200" placeholder="database, production"><small>Separate tags with commas.</small></div></div><div class="notice">This browser MVP simulates pings on your device. The hosted endpoint and real notifications are part of the server release.</div></div><div class="modal-actions"><button type="button" class="secondary" data-close>Cancel</button><button type="submit" class="primary">${icon('plus')} Create check</button></div></form>`);
+  openModal(`${modalHeader('Create a heartbeat check','Tell us when to expect your job. We’ll watch for the silence.')}<form id="newCheckForm"><div class="modal-body"><div class="field"><label for="checkName">Check name</label><input id="checkName" name="name" required maxlength="100" placeholder="e.g. Nightly database backup" autocomplete="off"></div><div class="field"><label for="checkDescription">Description <span style="font-weight:400;color:var(--muted)">(optional)</span></label><textarea id="checkDescription" name="description" maxlength="10000" placeholder="What does this job do?"></textarea></div><div class="form-row"><div class="field"><label for="checkPeriod">Expected every</label><input id="checkPeriod" name="period" type="number" required min="1" max="525600" value="1"></div><div class="field"><label for="checkUnit">Time unit</label><select id="checkUnit" name="unit"><option value="minutes">Minutes</option><option value="hours" selected>Hours</option><option value="days">Days</option></select></div></div><div class="form-row"><div class="field"><label for="checkGrace">Grace period (minutes)</label><input id="checkGrace" name="grace" type="number" required min="1" max="525600" value="10"><small>Extra time before a missed ping becomes an incident.</small></div><div class="field"><label for="checkTags">Tags</label><input id="checkTags" name="tags" maxlength="200" placeholder="database, production"><small>Separate tags with commas.</small></div></div><div class="notice">This preview simulates checks. The deployed app runs real checks from a cron job and sends alert emails.</div></div><div class="modal-actions"><button type="button" class="secondary" data-close>Cancel</button><button type="submit" class="primary">${icon('plus')} Create check</button></div></form>`);
   $('#newCheckForm').addEventListener('submit', event => {
     event.preventDefault();
     const data = new FormData(event.target), t = now();
@@ -298,7 +298,7 @@ function openDetails(id) {
   if (!check) return;
   modalCheckId = id;
   const running = check.startedAt ? `<span class="status-pill grace">Running for ${formatDuration(now()-check.startedAt)}</span>` : '';
-  openModal(`${modalHeader(check.name,check.description || 'Heartbeat monitor')}<div class="modal-body"><div class="detail-hero"><span class="status-icon ${check.status}">${icon(statusIcon(check.status))}</span><div><span class="status-pill ${check.status}"><i></i>${statusLabel(check.status)}</span><h3 style="margin-top:8px">${relative(check.lastPing)}</h3></div>${running}</div><div class="detail-grid"><div class="detail-card"><small>Expected schedule</small><strong>${esc(scheduleLabel(check))}</strong></div><div class="detail-card"><small>Grace period</small><strong>${check.grace} minutes</strong></div><div class="detail-card"><small>Total pings</small><strong>${check.pingCount.toLocaleString()}</strong></div><div class="detail-card"><small>Next expected</small><strong>${check.lastPing ? new Date(check.nextDue).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : 'After first ping'}</strong></div></div><div class="field"><label>Ping endpoint (preview)</label><div class="code-box" id="pingCode">curl -fsS --retry 3 ${esc(pingUrl(check))}<button id="copyPing">Copy</button></div><small>Preview URL only — it does not receive network requests in this browser MVP.</small></div><div class="detail-actions"><button class="primary" id="sendPing">${icon('pulse')} Send test ping</button><button class="secondary" id="startRun">${icon('play')} ${check.startedAt ? 'Restart run' : 'Start run'}</button><button class="secondary danger" id="failRun">${icon('alert')} Report failure</button><button class="secondary" id="togglePause">${icon(check.status === 'paused' ? 'play' : 'pause')} ${check.status === 'paused' ? 'Resume' : 'Pause'}</button></div><h3 style="font-size:12px;margin:22px 0 5px">Recent activity</h3><ul class="timeline">${check.events.slice(0,6).map(event => `<li><span class="pulse-dot" style="background:${event.type === 'down' || event.type === 'failure' ? '#cf6558' : '#75ad7f'}"></span><span>${esc(eventLabel(event))}</span><time>${relative(event.time)}</time></li>`).join('') || '<li>No activity yet</li>'}</ul></div><div class="modal-actions" style="justify-content:space-between"><button class="text-button danger" id="deleteCheck">${icon('trash')} Delete</button><button class="secondary" data-close>Done</button></div>`, true);
+  openModal(`${modalHeader(check.name,check.description || 'Heartbeat monitor')}<div class="modal-body"><div class="detail-hero"><span class="status-icon ${check.status}">${icon(statusIcon(check.status))}</span><div><span class="status-pill ${check.status}"><i></i>${statusLabel(check.status)}</span><h3 style="margin-top:8px">${relative(check.lastPing)}</h3></div>${running}</div><div class="detail-grid"><div class="detail-card"><small>Expected schedule</small><strong>${esc(scheduleLabel(check))}</strong></div><div class="detail-card"><small>Grace period</small><strong>${check.grace} minutes</strong></div><div class="detail-card"><small>Total pings</small><strong>${check.pingCount.toLocaleString()}</strong></div><div class="detail-card"><small>Next expected</small><strong>${check.lastPing ? new Date(check.nextDue).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : 'After first ping'}</strong></div></div><div class="field"><label>Ping endpoint (preview)</label><div class="code-box" id="pingCode">curl -fsS --retry 3 ${esc(pingUrl(check))}<button id="copyPing">Copy</button></div><small>Preview URL only — it does not receive network requests in this preview.</small></div><div class="detail-actions"><button class="primary" id="sendPing">${icon('pulse')} Send test ping</button><button class="secondary" id="startRun">${icon('play')} ${check.startedAt ? 'Restart run' : 'Start run'}</button><button class="secondary danger" id="failRun">${icon('alert')} Report failure</button><button class="secondary" id="togglePause">${icon(check.status === 'paused' ? 'play' : 'pause')} ${check.status === 'paused' ? 'Resume' : 'Pause'}</button></div><h3 style="font-size:12px;margin:22px 0 5px">Recent activity</h3><ul class="timeline">${check.events.slice(0,6).map(event => `<li><span class="pulse-dot" style="background:${event.type === 'down' || event.type === 'failure' ? '#cf6558' : '#75ad7f'}"></span><span>${esc(eventLabel(event))}</span><time>${relative(event.time)}</time></li>`).join('') || '<li>No activity yet</li>'}</ul></div><div class="modal-actions" style="justify-content:space-between"><button class="text-button danger" id="deleteCheck">${icon('trash')} Delete</button><button class="secondary" data-close>Done</button></div>`, true);
   $('#sendPing').addEventListener('click', () => sendSuccess(check.id));
   $('#startRun').addEventListener('click', () => startRun(check.id));
   $('#failRun').addEventListener('click', () => failRun(check.id));
@@ -353,10 +353,10 @@ function setView(view) {
   $$('[data-nav]').forEach(button => button.classList.toggle('active',button.dataset.nav === view));
 }
 function openIntegrations() {
-  openModal(`${modalHeader('Alert integrations','Choose where incidents should go.')}<div class="modal-body"><div class="notice">Delivery connectors are previewed here. This MVP records down and recovery events locally; it does not send real messages.</div><div class="settings-list"><div class="setting">${icon('bell')}<div><strong>Email alerts</strong><p>One message when a check goes down, and one when it recovers.</p></div><span class="status-pill grace">Server next</span></div><div class="setting">${icon('pulse')}<div><strong>Slack & webhooks</strong><p>Send signed incident payloads to your existing operations tools.</p></div><span class="status-pill grace">Server next</span></div></div></div><div class="modal-actions"><button class="primary" data-close>Got it</button></div>`);
+  openModal(`${modalHeader('Alert integrations','Choose where incidents should go.')}<div class="modal-body"><div class="notice">This preview does not send messages. The deployed app emails down and recovery alerts through Resend.</div><div class="settings-list"><div class="setting">${icon('bell')}<div><strong>Email alerts</strong><p>One message when a check goes down, and one when it recovers.</p></div><span class="status-pill grace">Server next</span></div><div class="setting">${icon('pulse')}<div><strong>Slack & webhooks</strong><p>Send signed incident payloads to your existing operations tools.</p></div><span class="status-pill grace">Server next</span></div></div></div><div class="modal-actions"><button class="primary" data-close>Got it</button></div>`);
 }
 function openSettings() {
-  openModal(`${modalHeader('Workspace settings','Your local data, under your control.')}<div class="modal-body"><div class="settings-list"><div class="setting"><div><strong>Export checks</strong><p>Download all checks, schedules, and activity as JSON.</p></div><button class="secondary" id="exportData">Export</button></div><div class="setting"><div><strong>Restore sample workspace</strong><p>Replace local checks with the original sample data.</p></div><button class="secondary danger" id="resetData">Reset</button></div></div></div><div class="modal-actions"><button class="primary" data-close>Done</button></div>`);
+  openModal(`${modalHeader('Workspace settings','Preview settings.')}<div class="modal-body"><div class="settings-list"><div class="setting"><div><strong>Export checks</strong><p>Download all checks, schedules, and activity as JSON.</p></div><button class="secondary" id="exportData">Export</button></div><div class="setting"><div><strong>Restore sample workspace</strong><p>Replace the preview checks with the original sample data.</p></div><button class="secondary danger" id="resetData">Reset</button></div></div></div><div class="modal-actions"><button class="primary" data-close>Done</button></div>`);
   $('#exportData').addEventListener('click', () => { const blob = new Blob([JSON.stringify(state.checks,null,2)],{type:'application/json'}); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'ghostpulse-checks.json'; link.click(); setTimeout(() => URL.revokeObjectURL(link.href),1000); toast('Workspace exported.'); });
   $('#resetData').addEventListener('click', () => { if (!confirm('Replace all local checks with sample data?')) return; state.checks = seedChecks(); save(); closeModal(); setView('overview'); toast('Sample workspace restored.'); });
 }
@@ -439,7 +439,7 @@ $('#signInForm').addEventListener('submit', async event => {
     accounts[email] = hash;
     try { localStorage.setItem('ghostpulse.accounts', JSON.stringify(accounts)); } catch (_) {}
   } else if (accounts[email] !== hash) {
-    errorBox.textContent = 'That password doesn\u2019t match this email. Try the password first saved on this device, or use \u201cCan\u2019t sign in?\u201d to open a separate fresh demo workspace.';
+    errorBox.textContent = 'That password doesn\u2019t match this email. Try the password you used before, or use \u201cCan\u2019t sign in?\u201d to open a fresh preview.';
     errorBox.classList.remove('hidden');
     $('#demoRecovery').classList.remove('hidden');
     $('#signInForgot').setAttribute('aria-expanded', 'true');
@@ -456,7 +456,7 @@ $('#signInForm').addEventListener('submit', async event => {
     hideSignIn();
     submit.disabled = false; submit.classList.remove('is-loading'); submit.querySelector('.auth-label').textContent = 'Sign in';
     document.querySelector('#signInEmail').value = ''; document.querySelector('#signInPassword').value = '';
-    toast('Signed in. Welcome back to your demo workspace.');
+    toast('Signed in to the preview.');
   }, 700);
 });
 $('#signInForgot').addEventListener('click', () => {
@@ -469,8 +469,8 @@ $('#signInForgot').addEventListener('click', () => {
   $('#demoRecovery').classList.remove('hidden');
   $('#signInForgot').setAttribute('aria-expanded', 'true');
   errorBox.textContent = email
-    ? 'This demo cannot verify your email or reset its saved password. To continue now, open a fresh demo workspace below. Your existing local demo data will not be changed.'
-    : 'Open a fresh demo workspace below to continue without signing in. Your existing local demo data will not be changed.';
+    ? 'This preview cannot reset passwords. To continue, open a fresh preview below. Your current preview checks stay as they are.'
+    : 'Open a fresh preview below to continue. Your current preview checks stay as they are.';
   errorBox.classList.remove('hidden');
 });
 $('#demoRecovery').addEventListener('click', () => {
@@ -484,7 +484,7 @@ $('#demoRecovery').addEventListener('click', () => {
   $('#demoRecovery').classList.add('hidden');
   $('#signInForgot').setAttribute('aria-expanded', 'false');
   $('#signInEmail').value = ''; $('#signInPassword').value = '';
-  toast('Fresh demo workspace opened. Your other local demo data is unchanged.');
+  toast('Fresh preview opened.');
 });
 $('#signOutButton').addEventListener('click', () => { try { localStorage.removeItem('ghostpulse.signedIn'); localStorage.removeItem('ghostpulse.session'); } catch (_) {} showSignIn(); });
 load(); evaluateAll(false); save(); render();

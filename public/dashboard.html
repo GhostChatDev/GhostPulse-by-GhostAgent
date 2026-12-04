@@ -47,12 +47,21 @@ thead th{border-top:0;color:var(--muted);font-weight:600}td.num{font-variant-num
 <body>
 <div id="loading" class="login"><p class="muted" role="status">Loading…</p></div>
 
+<section id="setup" class="login" hidden>
+  <div class="card enter" role="alert">
+    <div class="brand"><div class="logo" data-logo></div><div><strong data-name>GhostPulse</strong><div class="muted">Uptime monitoring for small teams</div></div></div>
+    <h1>Database not set up</h1>
+    <p id="setupMsg">Database not set up: add DATABASE_URL in Vercel → Settings → Environment Variables.</p>
+    <p class="muted">Then redeploy, and reload this page. The README's "Deploy on Vercel" section lists every setting.</p>
+  </div>
+</section>
+
 <section id="login" class="login" hidden>
   <form id="loginForm" class="card enter" novalidate>
-    <div class="brand"><div class="logo" data-logo></div><div><strong data-name>GhostPulse</strong><div class="muted">Uptime monitor</div></div></div>
+    <div class="brand"><div class="logo" data-logo></div><div><strong data-name>GhostPulse</strong><div class="muted">Uptime monitoring for small teams</div></div></div>
     <h1>Sign in</h1>
     <p class="muted" id="loginHint">Enter the dashboard password.</p>
-    <div class="field"><label for="email">Email (optional)</label><input id="email" type="email" autocomplete="username"></div>
+    <div class="field"><label for="email">Email (optional)</label><input id="email" type="email" autocomplete="username" placeholder="you@company.com"></div>
     <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required minlength="8"></div>
     <div id="loginErr" class="msg err" role="alert" hidden></div>
     <button class="btn primary" style="width:100%" id="loginBtn">Sign in</button>
@@ -81,7 +90,7 @@ thead th{border-top:0;color:var(--muted);font-weight:600}td.num{font-variant-num
       <form id="monForm" class="card" style="margin-bottom:24px" hidden novalidate>
         <h2 id="formTitle">Add monitor</h2>
         <div class="grid2">
-          <div class="field"><label for="fName">Name</label><input id="fName" type="text" required maxlength="100" placeholder="Patient portal"></div>
+          <div class="field"><label for="fName">Name</label><input id="fName" type="text" required maxlength="100" placeholder="Customer portal"></div>
           <div class="field"><label for="fUrl">URL</label><input id="fUrl" type="url" required placeholder="https://example.com/health"></div>
           <div class="field"><label for="fInt">Interval (seconds, at least 60)</label><input id="fInt" type="number" min="60" value="300"></div>
           <div class="field"><label for="fStatus">Expected status</label><input id="fStatus" type="number" min="100" max="599" value="200"></div>

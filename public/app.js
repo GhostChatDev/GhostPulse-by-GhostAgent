@@ -11,7 +11,7 @@ async function api(path, opts = {}) {
   return data;
 }
 function show(view) {
-  for (const v of ['loading', 'login', 'app']) $(v).hidden = v !== view;
+  for (const v of ['loading', 'setup', 'login', 'app']) $(v).hidden = v !== view;
 }
 function setBrand(b) {
   document.querySelectorAll('[data-name]').forEach((n) => { n.textContent = b.name; });
@@ -29,6 +29,7 @@ async function boot() {
   try {
     const s = await api('/api/session');
     setBrand(s.brand);
+    if (s.setup) { $('setupMsg').textContent = `${s.setup.message}.`; show('setup'); return; }
     $('loginHint').textContent = s.password === 'setup'
       ? 'First sign-in: the password you enter now (8+ characters) becomes the dashboard password.'
       : s.password === 'unconfigured'
