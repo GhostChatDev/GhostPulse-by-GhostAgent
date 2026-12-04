@@ -38,6 +38,22 @@ CREATE TABLE IF NOT EXISTS alerts (
 
 CREATE INDEX IF NOT EXISTS alerts_time ON alerts (created_at DESC);
 
+-- Uptime % (24h, 7d, 30d) and average response time for one monitor, as of a given moment.
+CREATE OR REPLACE FUNCTION monitor_uptime(p_monitor_id integer, p_at timestamptz)
+RETURNS TABLE (up24 numeric, up7 numeric, up30 numeric, avg24 numeric, avg30 numeric, n30 bigint)
+LANGUAGE sql STABLE AS $$
+  SELECT
+    100.0 * avg(c.ok::int) FILTER (WHERE c.checked_at > p_at - interval '24 hours'),
+    100.0 * avg(c.ok::int) FILTER (WHERE c.checked_at > p_at - interval '7 days'),
+    100.0 * avg(c.ok::int),
+    avg(c.response_ms) FILTER (WHERE c.status_code IS NOT NULL AND c.checked_at > p_at - interval '24 hours'),
+    avg(c.response_ms) FILTER (WHERE c.status_code IS NOT NULL),
+    count(*)
+  FROM checks c
+  WHERE c.monitor_id = p_monitor_id
+    AND c.checked_at > p_at - interval '30 days' AND c.checked_at <= p_at
+$$;
+
 -- One row: the owner's password hash, set on first sign-in when DASHBOARD_PASSWORD is not configured.
 CREATE TABLE IF NOT EXISTS owner (
   id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1),
