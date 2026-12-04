@@ -44,7 +44,10 @@
     .auth-submit.is-loading .auth-spinner{display:block}
     @keyframes authspin{to{transform:rotate(360deg)}}
     .auth-foot{font-size:14px;color:#8a968f;text-align:center;margin:16px 0 0}
-.auth-forgot{display:block;margin:16px auto 0;background:none;border:0;color:#1d7a4f;font-size:14px;cursor:pointer;text-decoration:underline;padding:8px}
+.auth-forgot{display:block;margin:16px auto 0;background:none;border:0;color:#1d7a4f;font-size:14px;cursor:pointer;text-decoration:underline;padding:8px;min-height:44px}
+    .auth-recovery{width:100%;min-height:44px;margin-top:16px;padding:8px 16px;background:#fff;border:1px solid #0f9d6e;border-radius:12px;color:#0f7a57;font-size:14px;font-weight:650;transition:background .15s ease,transform .15s ease}
+    .auth-recovery:hover{background:#e9f6f0}
+    .auth-recovery:active{transform:translateY(1px)}
     .signout{margin-left:auto;border:0;background:transparent;color:#9fb1a8;width:30px;height:30px;border-radius:7px;display:grid;place-items:center}
     .signout:hover{background:#ffffff12;color:#fff}
     .signout svg{width:16px;height:16px;margin-left:0}
@@ -118,8 +121,9 @@
       <div class="auth-error hidden" id="signInError" role="alert"></div>
       <button type="submit" class="auth-submit" id="signInSubmit"><span class="auth-spinner" aria-hidden="true"></span><span class="auth-label">Sign in</span></button>
     </form>
-    <button type="button" class="auth-forgot" id="signInForgot">Can't sign in? (demo)</button>
-    <p class="auth-foot">Demo build — new emails sign in with anything. Compliance badges are placeholders.</p>
+    <button type="button" class="auth-forgot" id="signInForgot" aria-expanded="false" aria-controls="demoRecovery">Can't sign in? (demo)</button>
+    <button type="button" class="auth-recovery hidden" id="demoRecovery">Open a fresh demo workspace</button>
+    <p class="auth-foot">Demo build — new emails sign in with anything. Returning emails use the password first saved on this device. Compliance badges are placeholders.</p>
   </section>
 </div>
 <div id="modalRoot"></div><div id="toastRoot" aria-live="polite"></div>
@@ -439,8 +443,11 @@ $('#signInForm').addEventListener('submit', async event => {
     accounts[email] = hash;
     try { localStorage.setItem('ghostpulse.accounts', JSON.stringify(accounts)); } catch (_) {}
   } else if (accounts[email] !== hash) {
-    errorBox.textContent = 'That password doesn\u2019t match this email. Try the password you first set, or sign in with a different email.';
-    errorBox.classList.remove('hidden'); return;
+    errorBox.textContent = 'That password doesn\u2019t match this email. Try the password first saved on this device, or use \u201cCan\u2019t sign in?\u201d to open a separate fresh demo workspace.';
+    errorBox.classList.remove('hidden');
+    $('#demoRecovery').classList.remove('hidden');
+    $('#signInForgot').setAttribute('aria-expanded', 'true');
+    return;
   }
   errorBox.classList.add('hidden');
   submit.disabled = true; submit.classList.add('is-loading'); submit.querySelector('.auth-label').textContent = 'Signing in…';
@@ -462,12 +469,26 @@ $('#signInForgot').addEventListener('click', () => {
   // A real app would email a reset link that proves ownership. This demo has no
   // email server, and deleting a saved password on an unverified claim would let
   // anyone take over an email on a shared browser — so we never clear accounts.
-  if (email) {
-    errorBox.textContent = 'Demo mode \u2014 there is no email server, so no reset link is sent and no saved password is cleared. Sign in with the password you first set for that email, or use a different email to start a new demo workspace.';
-  } else {
-    errorBox.textContent = 'Type the email you want help with, then tap this link.';
-  }
+  // Instead, offer a separate workspace keyed by a random local identifier.
+  $('#demoRecovery').classList.remove('hidden');
+  $('#signInForgot').setAttribute('aria-expanded', 'true');
+  errorBox.textContent = email
+    ? 'This demo cannot verify your email or reset its saved password. To continue now, open a fresh demo workspace below. Your existing local demo data will not be changed.'
+    : 'Open a fresh demo workspace below to continue without signing in. Your existing local demo data will not be changed.';
   errorBox.classList.remove('hidden');
+});
+$('#demoRecovery').addEventListener('click', () => {
+  const session = 'demo-' + uid() + '@localhost';
+  try {
+    localStorage.setItem('ghostpulse.signedIn', '1');
+    localStorage.setItem('ghostpulse.session', session);
+  } catch (_) {}
+  load(); render(); hideSignIn();
+  $('#signInError').classList.add('hidden');
+  $('#demoRecovery').classList.add('hidden');
+  $('#signInForgot').setAttribute('aria-expanded', 'false');
+  $('#signInEmail').value = ''; $('#signInPassword').value = '';
+  toast('Fresh demo workspace opened. Your other local demo data is unchanged.');
 });
 $('#signOutButton').addEventListener('click', () => { try { localStorage.removeItem('ghostpulse.signedIn'); localStorage.removeItem('ghostpulse.session'); } catch (_) {} showSignIn(); });
 load(); evaluateAll(false); save(); render();
