@@ -1,11 +1,76 @@
-# Heartbeat — Research Brief
+# GhostPulse
 
-**What this is:** a research brief for cloning the *idea* of a cron / heartbeat monitoring service (Healthchecks.io, with Cronitor as the paid comparison), then adding an AI-agent layer on top.
+A small uptime monitor for one business. It checks your websites on a schedule, keeps the history in Postgres, emails you when a site goes down and again when it comes back, and gives you a public status page.
 
-**What this is not:** permission to copy their source, trademarks, copy, or visual design. Healthchecks is BSD-3 and *can* be forked if you keep the license notice. Cronitor is proprietary. This brief is for building your own product that does the same job.
+## What it does
 
-**Researched:** 2026-11-18. Pricing and stats go stale. Recheck vendor pages before you quote them in marketing.
+- **Checks your URLs.** Each monitor has a URL, a name, an interval (1 minute or more), an expected HTTP status and an optional keyword. Every check records the status code, the response time in ms and whether the keyword was in the page.
+- **Keeps history.** All checks are stored in Postgres. The dashboard shows uptime % for the last 24 hours, 7 days and 30 days, and the average response time.
+- **Sends alerts.** After 3 failed checks in a row it sends one "down" email. When the site answers correctly again it sends one "recovered" email. One failed check alone sends nothing. Every alert is logged with its time.
+- **Manages monitors.** Add, pause, resume, edit and delete monitors from the dashboard.
+- **Public status page.** `/status/<slug>` needs no login. It shows each monitor as up or down with its 30-day uptime, your logo and your accent colour.
+- **One password.** The dashboard has a single password. There are no accounts or sign-ups.
+
+## What it does not do
+
+- No billing, subscriptions, SMS, users, roles or teams.
+- No compliance certifications (no HIPAA or SOC 2 claims).
+- No checks more often than once a minute, and no checks from several regions.
+- No incident notes or maintenance windows.
+
+The `index.html` file at the top of the repository is an older browser-only demo (data stays in your browser). It is not the monitor.
+
+## Run it locally
+
+Needs Node 20+ and a Postgres database.
+
+```bash
+npm install
+export DATABASE_URL=postgres://user:pass@localhost:5432/ghostpulse
+export RESEND_API_KEY=re_YOUR_KEY        # optional locally: without it alerts are logged as "not sent"
+export ALERT_EMAIL=you@example.com
+npm start                                # http://localhost:3000
+```
+
+The database tables are created on first start from `migrations/001_init.sql`. Locally, `server.js` runs the scheduler every 30 seconds (set `LOCAL_SCHEDULER=off` to stop it).
+
+The first password you enter on the dashboard becomes the dashboard password, unless you set `DASHBOARD_PASSWORD`.
+
+## Deploy on Vercel + Neon + Resend
+
+1. Create a Neon Postgres database and copy its connection string.
+2. Create a Resend API key and verify the domain you send from.
+3. Import this repository in Vercel and set these environment variables:
+
+| Variable | Needed | What it is |
+|---|---|---|
+| `DATABASE_URL` | yes | Neon connection string |
+| `DASHBOARD_PASSWORD` | recommended | the one dashboard password |
+| `SESSION_SECRET` | recommended | a long random string for signing sessions |
+| `CRON_SECRET` | yes | a long random string; Vercel cron sends it to `/api/cron` |
+| `RESEND_API_KEY` | yes | your Resend key |
+| `ALERT_EMAIL` | yes | where alerts go |
+| `ALERT_FROM` | no | sender, default `GhostPulse <onboarding@resend.dev>` |
+| `STATUS_SLUG` | no | the status page path, default `status` → `/status/status` |
+| `BUSINESS_NAME` | no | shown on the status page |
+| `BUSINESS_LOGO_URL` | no | logo shown on the status page |
+| `BRAND_ACCENT` | no | accent colour as `#RRGGBB` |
+
+4. Add a cron job in `vercel.json` that calls `/api/cron` every minute:
+
+```json
+{ "crons": [{ "path": "/api/cron", "schedule": "* * * * *" }] }
+```
+
+Each run checks only the monitors whose interval has passed. Vercel's Hobby plan runs cron jobs at most once a day, so one-minute checks need a paid Vercel plan (or any outside scheduler that calls `/api/cron` with `Authorization: Bearer $CRON_SECRET`).
+
+## Tests
+
+```bash
+DATABASE_URL=postgres://... npm test
+```
+
+The tests run against a real Postgres and cover: one failed check sends no alert, three in a row send one down email, recovery sends one email, alerts are logged, intervals and pausing are respected, uptime and average response time come from stored checks, the dashboard API refuses requests without the password, and the status page loads without login.
 
 ---
-
-## 1. Direct answer
+<img src="https://ghostchat.tech/icons/ghost-code-dev.png" width="20" height="20" alt="" align="top"> Built by [Ghost Code Dev](https://ghostchat.tech)

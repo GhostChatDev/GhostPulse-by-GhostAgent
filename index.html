@@ -110,11 +110,7 @@
   <section class="auth-card" role="region" aria-label="Sign in to GhostPulse">
     <div class="auth-brand"><span class="auth-mark"><svg aria-hidden="true"><use href="#i-pulse"/></svg></span><div><strong>GhostPulse</strong><span>Clinical reliability monitoring</span></div></div>
     <h1>Keep every clinical system alive.</h1>
-    <p class="auth-sub">Quiet, HIPAA-ready monitoring that watches your scheduled jobs and alerts the right person before patients notice.</p>
-    <div class="trust" aria-label="Compliance">
-      <span><svg aria-hidden="true"><use href="#i-check"/></svg> HIPAA-ready</span>
-      <span><svg aria-hidden="true"><use href="#i-check"/></svg> SOC 2 Type II</span>
-    </div>
+    <p class="auth-sub">Browser demo of GhostPulse. The real uptime monitor runs on the server: see the README to deploy it.</p>
     <form id="signInForm" novalidate>
       <div class="field auth-field"><label for="signInEmail">Work email</label><input id="signInEmail" type="email" name="email" autocomplete="username" placeholder="you@hospital.org"></div>
       <div class="field auth-field"><label for="signInPassword">Password</label><input id="signInPassword" type="password" name="password" autocomplete="current-password" placeholder="••••••••"></div>
@@ -123,7 +119,7 @@
     </form>
     <button type="button" class="auth-forgot" id="signInForgot" aria-expanded="false" aria-controls="demoRecovery">Can't sign in? (demo)</button>
     <button type="button" class="auth-recovery hidden" id="demoRecovery">Open a fresh demo workspace</button>
-    <p class="auth-foot">Demo build — new emails sign in with anything. Returning emails use the password first saved on this device. Compliance badges are placeholders.</p>
+    <p class="auth-foot">Demo build — new emails sign in with anything. Returning emails use the password first saved on this device.</p>
   </section>
 </div>
 <div id="modalRoot"></div><div id="toastRoot" aria-live="polite"></div>
