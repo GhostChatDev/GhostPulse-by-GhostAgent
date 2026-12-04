@@ -128,7 +128,6 @@
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const icon = (name) => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
-const STORAGE_KEY = 'ghostpulse.checks.v1';
 const now = () => Date.now();
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${now().toString(36)}-${Math.random().toString(36).slice(2)}`);
 const esc = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]));
@@ -148,14 +147,21 @@ function seedChecks() {
   ];
 }
 
+function sessionEmail() { try { return localStorage.getItem('ghostpulse.session') || ''; } catch (_) { return ''; } }
+function checksKey() { return 'ghostpulse.checks.v2.' + sessionEmail(); }
+function isValidChecks(list) { return Array.isArray(list) && list.every(check => check && typeof check.id === 'string' && typeof check.name === 'string' && Array.isArray(check.events) && Array.isArray(check.alerts)); }
 function load() {
+  const key = checksKey();
+  if (!key) { state.checks = []; return; }
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    state.checks = Array.isArray(saved) && saved.every(check => check && typeof check.id === 'string' && typeof check.name === 'string' && Array.isArray(check.events) && Array.isArray(check.alerts)) ? saved : seedChecks();
+    const saved = JSON.parse(localStorage.getItem(key));
+    state.checks = isValidChecks(saved) ? saved : seedChecks();
   } catch (_) { state.checks = seedChecks(); }
 }
 function save() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.checks)); }
+  const key = checksKey();
+  if (!key) { state.lastUpdate = now(); return; }
+  try { localStorage.setItem(key, JSON.stringify(state.checks)); }
   catch (_) { toast('Browser storage is full. Export your checks before clearing old activity.'); }
   state.lastUpdate = now();
 }
@@ -373,25 +379,36 @@ $('#checksContainer').addEventListener('click',event => { if (event.target.close
 document.addEventListener('keydown',event => { if (event.key === 'Escape') { closeModal(); closeMobile(); } });
 // ---- Sign-in gate (mock, accepts anything) ----
 const signInScreen = $('#signInScreen');
+const appRoot = $('#sidebar');
+const mainPane = document.querySelector('main');
+const modalRoot = $('#modalRoot');
+function setAppInert(mode) {
+  [appRoot, mainPane, modalRoot].forEach(el => { if (el) el.inert = mode; });
+  [appRoot, mainPane].forEach(el => { if (el) el.setAttribute('aria-hidden', String(mode)); });
+}
 function showSignIn() {
+  setAppInert(true);
   signInScreen.classList.remove('hidden');
   signInScreen.setAttribute('aria-hidden','false');
   requestAnimationFrame(() => requestAnimationFrame(() => signInScreen.classList.add('auth-enter')));
   document.body.style.overflow = 'hidden';
+  requestAnimationFrame(() => { const field = $('#signInEmail'); if (field) field.focus(); });
 }
 function hideSignIn() {
+  setAppInert(false);
   signInScreen.classList.add('hidden');
   signInScreen.classList.remove('auth-enter');
   signInScreen.setAttribute('aria-hidden','true');
   document.body.style.overflow = '';
 }
-// Dependency-free hash so a returning password can be compared without storing it
-// in plain text and without crypto.subtle (which needs a secure context). Not
-// meant to be cryptographically strong: this is a demo, never a real login.
-function demoHash(str) {
-  let h = 5381;
-  for (let i = 0; i < str.length; i++) { h = ((h << 5) + h + str.charCodeAt(i)) >>> 0; }
-  return 'h' + h;
+// SHA-256 hash of the password so it is never stored in plain text and no two
+// passwords collide (this page is always served over HTTPS or localhost, a secure
+// context, so crypto.subtle is available).
+async function sha256(str) {
+  try {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+    return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+  } catch (_) { return null; }
 }
 function readAccounts() {
   try {
@@ -399,7 +416,7 @@ function readAccounts() {
     return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
   } catch (_) { return {}; }
 }
-$('#signInForm').addEventListener('submit', event => {
+$('#signInForm').addEventListener('submit', async event => {
   event.preventDefault();
   const email = String(document.querySelector('#signInEmail').value || '').trim().toLowerCase();
   const password = document.querySelector('#signInPassword').value;
@@ -412,23 +429,27 @@ $('#signInForm').addEventListener('submit', event => {
     errorBox.textContent = 'Enter a valid work email.';
     errorBox.classList.remove('hidden'); return;
   }
-  // Demo authentication, one saved password per email (keyed by a simple hash),
-  // so signing in as one person never overwrites another person's account.
-  // A brand-new email accepts any password (simulated registration); a returning
-  // email must match its own saved password. No crypto.subtle.
+  // Demo authentication, one saved password hash per email. The account is keyed
+  // by the raw (lowercased) email — no two emails collide — and the password is
+  // stored only as its SHA-256 digest. A brand-new email accepts any password
+  // (simulated registration); a returning email must match its own saved password.
   const accounts = readAccounts();
-  const key = demoHash(email);
-  if (accounts[key] === undefined) {
-    accounts[key] = demoHash(password);
+  const hash = await sha256(password);
+  if (accounts[email] === undefined) {
+    accounts[email] = hash;
     try { localStorage.setItem('ghostpulse.accounts', JSON.stringify(accounts)); } catch (_) {}
-  } else if (accounts[key] !== demoHash(password)) {
+  } else if (accounts[email] !== hash) {
     errorBox.textContent = 'That password doesn\u2019t match this email. Try the password you first set, or sign in with a different email.';
     errorBox.classList.remove('hidden'); return;
   }
   errorBox.classList.add('hidden');
   submit.disabled = true; submit.classList.add('is-loading'); submit.querySelector('.auth-label').textContent = 'Signing in…';
   setTimeout(() => {
-    try { localStorage.setItem('ghostpulse.signedIn', '1'); } catch (_) {}
+    try {
+      localStorage.setItem('ghostpulse.signedIn', '1');
+      localStorage.setItem('ghostpulse.session', email);
+    } catch (_) {}
+    load(); render();
     hideSignIn();
     submit.disabled = false; submit.classList.remove('is-loading'); submit.querySelector('.auth-label').textContent = 'Sign in';
     document.querySelector('#signInEmail').value = ''; document.querySelector('#signInPassword').value = '';
@@ -448,7 +469,7 @@ $('#signInForgot').addEventListener('click', () => {
   }
   errorBox.classList.remove('hidden');
 });
-$('#signOutButton').addEventListener('click', () => { try { localStorage.removeItem('ghostpulse.signedIn'); } catch (_) {} showSignIn(); });
+$('#signOutButton').addEventListener('click', () => { try { localStorage.removeItem('ghostpulse.signedIn'); localStorage.removeItem('ghostpulse.session'); } catch (_) {} showSignIn(); });
 load(); evaluateAll(false); save(); render();
 (function isSignedIn() { try { return localStorage.getItem('ghostpulse.signedIn') === '1'; } catch (_) { return false; } })() ? hideSignIn() : showSignIn();
 clock = setInterval(() => { evaluateAll(); save(); render(); if (modalCheckId) openDetails(modalCheckId); },30000);
