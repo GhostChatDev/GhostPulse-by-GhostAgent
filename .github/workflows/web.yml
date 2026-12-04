@@ -3,8 +3,6 @@ name: Web App Build
 on:
   push:
     paths: ['index.html', '.github/workflows/web.yml']
-  pull_request:
-    paths: ['index.html', '.github/workflows/web.yml']
   workflow_dispatch:
 
 permissions:
@@ -52,6 +50,11 @@ jobs:
           page.on('pageerror', error => errors.push(error.message));
           try {
             await page.goto('http://127.0.0.1:4173', { waitUntil: 'networkidle' });
+            await page.locator('#signInScreen').waitFor();
+            await page.locator('#signInEmail').fill('ci@example.com');
+            await page.locator('#signInPassword').fill('any-password');
+            await page.locator('#signInSubmit').click();
+            await page.locator('#signInScreen').waitFor({ state: 'hidden' });
             await page.locator('#newCheckButton').waitFor();
             assert.equal(await page.locator('#totalChecks').textContent(), '5');
             await page.locator('#newCheckButton').click();
