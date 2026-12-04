@@ -39,7 +39,9 @@ jobs:
         run: |
           if { [ -f package.json ] && grep -qE '"(pg|postgres|@prisma/client|prisma|drizzle-orm|knex|sequelize|typeorm|@neondatabase/serverless|@vercel/postgres|@supabase/supabase-js)"' package.json; } || ls supabase/migrations/*.sql migrations/*.sql db/migrations/*.sql 2>/dev/null | grep -q .; then
             docker run -d --name ghost-db -e POSTGRES_PASSWORD=ghost -e POSTGRES_DB=app -p 5432:5432 postgres:17-alpine >/dev/null
-            for i in $(seq 1 40); do docker exec ghost-db pg_isready -U postgres -d app >/dev/null 2>&1 && break; sleep 1; done
+            # pg_isready says "ready" while the image's first-start server is still creating the app database,
+            # so wait until a real query on the app database answers over TCP (the final server).
+            for i in $(seq 1 60); do docker exec ghost-db psql -h 127.0.0.1 -U postgres -d app -c 'select 1' >/dev/null 2>&1 && break; sleep 1; done
             echo "DATABASE_URL=postgresql://postgres:ghost@127.0.0.1:5432/app" >> "$GITHUB_ENV"
             echo "Postgres is ready: DATABASE_URL is set for the build and the app's server."
           fi
@@ -201,7 +203,7 @@ jobs:
             exit 1
           fi
           fnbad="$(printf '%s
-          ' "$fnres" | grep '|' | grep -v '^__total__|')"
+          ' "$fnres" | grep '|' | grep -v '^__total__|' || true)"
           if [ -n "$fnbad" ]; then
             printf '%s
           ' "$fnbad" | while IFS='|' read -r fname problem; do
