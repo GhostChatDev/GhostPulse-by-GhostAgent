@@ -57,3 +57,28 @@ test('no checks at all says not enough data yet', () => {
   assert.match(html, /<span class="ring-caption">Not enough data yet<\/span>/);
   assert.doesNotMatch(html, /\d{1,3}\.\d{2}%/);
 });
+
+// The ring's caption repeated the headline word for word under the ring, so a visitor read it twice.
+// The caption now says the window the number covers, and the headline keeps the status words once.
+test('the ring caption names the window, so the headline words appear only once', () => {
+  const html = render([complete]);
+  assert.match(html, /<span class="ring-caption">30 days<\/span>/);
+  assert.equal((html.match(/30d uptime/g) || []).length, 0, '30d uptime is still captioned');
+  const words = (html.match(/operational/gi) || []).length;
+  assert.equal(words, 1, `"operational" is written ${words} times`);
+});
+
+test('a partial window captions the ring with the real start date, not a repeated status', () => {
+  const html = render([fresh]);
+  assert.match(html, /<span class="ring-caption">since \d{1,2} \w{3}<\/span>/);
+  assert.equal((html.match(/operational/gi) || []).length, 1);
+});
+
+// Three summary cards used to be "one wide card, then two": they are now one row of equal thirds.
+test('the summary is a three-column grid with no wide card', () => {
+  const html = render([complete]);
+  const rule = html.match(/\.stats\{[^}]*\}/);
+  assert.ok(rule, 'no .stats rule');
+  assert.doesNotMatch(html, /stat-wide|-wide\{/, 'a card still spans extra columns');
+  assert.match(html, /\.stat\{[^}]*min-width:0/, 'a card can shrink inside its column');
+});
