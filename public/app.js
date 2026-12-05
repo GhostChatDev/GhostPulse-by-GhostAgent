@@ -2,6 +2,59 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let monitors = [];
 let editing = null;
+let clients = [];
+let editingClient = null;
+function clientOptions() {
+  const options = clients.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  for (const [id, prefix] of [['fClient', '<option value="">No client</option>'], ['clientFilter', '<option value="all">All clients</option><option value="">No client</option>']]) {
+    const value = $(id).value;
+    $(id).innerHTML = prefix + options;
+    $(id).value = [...$(id).options].some((o) => o.value === value) ? value : (id === 'clientFilter' ? 'all' : '');
+  }
+}
+async function refreshClients() { clients = (await api('/api/clients')).clients; clientOptions(); }
+async function loadClients() {
+  $('clientErr').hidden = true; $('retryClients').hidden = true; $('clientEmpty').hidden = true;
+  $('clientRows').textContent = 'Loading clients…';
+  try {
+    await refreshClients();
+    $('clientEmpty').hidden = clients.length > 0;
+    $('clientRows').innerHTML = clients.map((c) => `<article class="card client-row"><div><h2>${esc(c.name)}</h2><p class="muted">${esc(c.slug)} · ${c.monitor_count} monitor(s)</p>${c.contact_email ? `<p>${esc(c.contact_email)}</p>` : ''}</div><div class="actions"><button class="btn" data-client="edit" data-id="${c.id}">Edit</button><button class="btn danger" data-client="delete" data-id="${c.id}">Delete</button></div></article>`).join('');
+  } catch (e) { $('clientRows').textContent = ''; $('clientErr').textContent = `Couldn't load clients: ${e.message}`; $('clientErr').hidden = false; $('retryClients').hidden = false; }
+}
+function openClient(c = null) {
+  editingClient = c;
+  $('clientTitle').textContent = c ? 'Edit client' : 'Add client';
+  for (const [id, key] of [['cName','name'], ['cSlug','slug'], ['cLogo','logo_url'], ['cAccent','accent'], ['cEmail','contact_email']]) $(id).value = c?.[key] ?? '';
+  $('clientFormErr').hidden = true; $('clientForm').hidden = false; $('cName').focus();
+}
+$('addClient').addEventListener('click', () => openClient());
+$('cancelClient').addEventListener('click', () => { $('clientForm').hidden = true; editingClient = null; });
+$('retryClients').addEventListener('click', loadClients);
+$('clientFilter').addEventListener('change', render);
+$('clientForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('saveClient').disabled = true; $('clientFormErr').hidden = true;
+  const body = { name: $('cName').value, slug: $('cSlug').value, logo_url: $('cLogo').value, accent: $('cAccent').value, contact_email: $('cEmail').value };
+  try {
+    await api(editingClient ? `/api/clients/${editingClient.id}` : '/api/clients', { method: editingClient ? 'PATCH' : 'POST', body });
+    $('clientForm').hidden = true; editingClient = null;
+    $('clientNotice').textContent = `${body.name} saved`; $('clientNotice').hidden = false; await loadClients();
+  } catch (err) { $('clientFormErr').textContent = err.message; $('clientFormErr').hidden = false; }
+  finally { $('saveClient').disabled = false; }
+});
+$('clientRows').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-client]'); if (!b) return;
+  const c = clients.find((x) => x.id === Number(b.dataset.id)); if (!c) return;
+  if (b.dataset.client === 'edit') return openClient(c);
+  if (!confirm(`Delete ${c.name}? All its monitors and history are kept and moved to “No client”.`)) return;
+  b.disabled = true;
+  try {
+    await api(`/api/clients/${c.id}`, { method: 'DELETE' });
+    if (editingClient?.id === c.id) { $('clientForm').hidden = true; editingClient = null; }
+    $('clientNotice').textContent = `${c.name} deleted. Monitors are now under “No client”.`; $('clientNotice').hidden = false;
+    await loadClients();
+  } catch (err) { b.disabled = false; $('clientErr').textContent = err.message; $('clientErr').hidden = false; }
+});
 
 async function api(path, opts = {}) {
   const res = await fetch(path, { credentials: 'same-origin', headers: { 'content-type': 'application/json' }, ...opts, body: opts.body ? JSON.stringify(opts.body) : undefined });
@@ -66,7 +119,8 @@ async function loadMonitors() {
   $('monRows').innerHTML = '<tr><td colspan="8" class="muted">Loading monitors…</td></tr>';
   $('monTable').hidden = false; $('monEmpty').hidden = true;
   try {
-    monitors = (await api('/api/monitors')).monitors;
+    const [result] = await Promise.all([api('/api/monitors'), refreshClients()]);
+    monitors = result.monitors;
     render();
   } catch (e) { $('monTable').hidden = true; $('monErr').textContent = `Couldn't load monitors: ${e.message}`; $('monErr').hidden = false; }
 }
@@ -78,15 +132,17 @@ function render() {
   const mss = active.map((m) => m.avg24).filter((v) => v != null);
   $('sUp').textContent = ups.length ? pct(ups.reduce((a, b) => a + b, 0) / ups.length) : '–';
   $('sMs').textContent = mss.length ? `${Math.round(mss.reduce((a, b) => a + b, 0) / mss.length)} ms` : '–';
-  $('monEmpty').hidden = monitors.length > 0;
-  $('monTable').hidden = monitors.length === 0;
-  $('monRows').innerHTML = monitors.map((m) => {
+  const filter = $('clientFilter').value;
+  const visible = monitors.filter((m) => filter === 'all' || String(m.client_id ?? '') === filter);
+  $('monEmpty').hidden = visible.length > 0;
+  $('monTable').hidden = visible.length === 0;
+  $('monRows').innerHTML = visible.map((m) => {
     const st = m.paused ? 'paused' : m.state;
     const label = { up: 'Up', down: 'Down', unknown: 'Waiting', paused: 'Paused' }[st] || st;
-    return `<tr><td><strong>${esc(m.name)}</strong><div class="url">${esc(m.url)}</div></td>
-      <td><span class="pill ${st}">${label}</span></td>
-      <td class="num">${pct(m.up24)}</td><td class="num">${pct(m.up7)}</td><td class="num">${pct(m.up30)}</td>
-      <td class="num">${m.avg24 ?? '–'}</td><td>${esc(when(m.last_checked_at))}${m.last_error ? `<div class="muted">${esc(m.last_error)}</div>` : ''}</td>
+    return `<tr><td><strong>${esc(m.name)}</strong><div class="url">${esc(m.url)}</div><div class="muted">Client: ${esc(clients.find((c) => c.id === m.client_id)?.name ?? 'No client')}</div></td>
+      <td data-label="Status"><span class="pill ${st}">${label}</span></td>
+      <td class="num" data-label="24 h">${pct(m.up24)}</td><td class="num" data-label="7 d">${pct(m.up7)}</td><td class="num" data-label="30 d">${pct(m.up30)}</td>
+      <td class="num" data-label="Avg ms">${m.avg24 ?? '–'}</td><td data-label="Last check">${esc(when(m.last_checked_at))}${m.last_error ? `<div class="muted">${esc(m.last_error)}</div>` : ''}</td>
       <td><div class="actions"><button class="btn" data-act="edit" data-id="${m.id}">Edit</button>
       <button class="btn" data-act="pause" data-id="${m.id}">${m.paused ? 'Resume' : 'Pause'}</button>
       <button class="btn danger" data-act="delete" data-id="${m.id}">Delete</button></div></td></tr>`;
