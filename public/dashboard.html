@@ -60,7 +60,8 @@ thead th{border-top:0;color:var(--muted);font-weight:600}td.num{font-variant-num
 (function () {
   var KEY = 'gp-theme', root = document.documentElement;
   var media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-  function saved() { try { var v = localStorage.getItem(KEY); return v === 'dark' || v === 'light' ? v : null; } catch (e) { return null; } }
+  var choice = null; // kept in memory too, so the toggle works even when the browser blocks storage
+  function saved() { if (choice) return choice; try { var v = localStorage.getItem(KEY); return v === 'dark' || v === 'light' ? v : null; } catch (e) { return null; } }
   function current() { return saved() || (media && media.matches ? 'dark' : 'light'); }
   function paint() {
     var dark = current() === 'dark';
@@ -72,7 +73,7 @@ thead th{border-top:0;color:var(--muted);font-weight:600}td.num{font-variant-num
   document.addEventListener('DOMContentLoaded', function () {
     paint();
     document.querySelectorAll('[data-theme-toggle]').forEach(function (b) {
-      b.addEventListener('click', function () { try { localStorage.setItem(KEY, current() === 'dark' ? 'light' : 'dark'); } catch (e) {} paint(); });
+      b.addEventListener('click', function () { choice = current() === 'dark' ? 'light' : 'dark'; try { localStorage.setItem(KEY, choice); } catch (e) {} paint(); });
     });
   });
 })();
