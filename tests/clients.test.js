@@ -5,6 +5,8 @@ import http from 'node:http';
 import { slugify, validateClient, parseClientId } from '../lib/clients.js';
 import { validateMonitor, handle } from '../lib/app.js';
 import { migrationFiles } from '../lib/db.js';
+import pg from 'pg';
+import { isolateClientDatabase } from './helpers/client-database.js';
 
 test('migration files run in name order, 001 then 002', () => {
   const files = migrationFiles();
@@ -36,16 +38,20 @@ test('monitor form: client_id is a number or empty for "No client"', () => {
 });
 
 const db = Boolean(process.env.DATABASE_URL);
-let pool; let server; let base; let j;
+let pool; let server; let base; let j; let admin; let isolated;
+const originalDatabaseUrl = process.env.DATABASE_URL;
 
 before(async () => {
   if (!db) return;
+  admin = new pg.Pool({ connectionString: originalDatabaseUrl, max: 1 });
+  isolated = await isolateClientDatabase(originalDatabaseUrl, admin);
+  process.env.DATABASE_URL = isolated.connectionString;
   const { getPool, runMigrations, ready } = await import('../lib/db.js');
   delete process.env.DASHBOARD_PASSWORD;
   delete process.env.VERCEL;
   // An older database: only 001 ran and a monitor already exists.
   const p = getPool();
-  await p.query('DROP TABLE IF EXISTS checks, alerts, monitors, clients, owner CASCADE');
+  assert.match((await p.query('SELECT current_schema() AS name')).rows[0].name, /^client_test_[a-f0-9]{32}$/);
   const { readFileSync } = await import('node:fs');
   await p.query(readFileSync(new URL('../migrations/001_init.sql', import.meta.url), 'utf8'));
   await p.query(`INSERT INTO monitors (name, url) VALUES ('Old site', 'https://example.com/')`);
@@ -60,9 +66,15 @@ before(async () => {
 });
 after(async () => {
   if (!db) return;
-  await new Promise((r) => server.close(() => r()));
-  const { closePool } = await import('../lib/db.js');
-  await closePool();
+  try {
+    if (server) await new Promise((r) => server.close(() => r()));
+    const { closePool } = await import('../lib/db.js');
+    await closePool();
+    if (isolated) await isolated.cleanup();
+  } finally {
+    process.env.DATABASE_URL = originalDatabaseUrl;
+    if (admin) await admin.end();
+  }
 });
 
 const call = (path, method = 'GET', body) => fetch(`${base}${path}`, { method, headers: j, body: body ? JSON.stringify(body) : undefined })
