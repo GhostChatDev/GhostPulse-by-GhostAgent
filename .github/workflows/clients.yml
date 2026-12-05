@@ -1,0 +1,40 @@
+name: Agency database checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  database-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ghosttest
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: ghostpulse
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ghosttest -d ghostpulse"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://ghosttest:local-ci-only@localhost:5432/ghostpulse
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
