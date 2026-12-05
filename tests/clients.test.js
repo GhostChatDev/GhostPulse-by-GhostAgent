@@ -1,4 +1,4 @@
-// Agencies: clients own monitors. Database parts need a real Postgres from DATABASE_URL (CI has one).
+// Database tests require an explicit TEST_DATABASE_URL and use a disposable schema.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -37,14 +37,20 @@ test('monitor form: client_id is a number or empty for "No client"', () => {
   assert.ok(validateMonitor({ client_id: -1 }, true).errors.length);
 });
 
-const db = Boolean(process.env.DATABASE_URL);
+const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+const db = Boolean(testDatabaseUrl);
 let pool; let server; let base; let j; let admin; let isolated;
 const originalDatabaseUrl = process.env.DATABASE_URL;
 
+test('database suite requires TEST_DATABASE_URL, not the ordinary app connection', () => {
+  if (!testDatabaseUrl) assert.equal(db, false);
+  if (process.env.REQUIRE_TEST_DATABASE === '1') assert.ok(testDatabaseUrl, 'Agency checks must supply TEST_DATABASE_URL');
+});
+
 before(async () => {
   if (!db) return;
-  admin = new pg.Pool({ connectionString: originalDatabaseUrl, max: 1 });
-  isolated = await isolateClientDatabase(originalDatabaseUrl, admin);
+  admin = new pg.Pool({ connectionString: testDatabaseUrl, max: 1 });
+  isolated = await isolateClientDatabase(testDatabaseUrl, admin);
   process.env.DATABASE_URL = isolated.connectionString;
   const { getPool, runMigrations, ready } = await import('../lib/db.js');
   delete process.env.DASHBOARD_PASSWORD;

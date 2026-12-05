@@ -29,6 +29,7 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgres://ghosttest:local-ci-only@localhost:5432/ghostpulse
+      TEST_DATABASE_URL: postgres://ghosttest:local-ci-only@localhost:5432/ghostpulse
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
