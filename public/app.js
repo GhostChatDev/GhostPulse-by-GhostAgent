@@ -81,6 +81,30 @@ function notice(text, kind = 'ok') {
   const n = $('notice'); n.textContent = text; n.className = `msg ${kind}`; n.hidden = false;
 }
 const pct = (v) => (v == null ? '–' : `${v.toFixed(2)}%`);
+// The last check reads "2 min ago"; the full date is kept for the hover title.
+const when = (t) => {
+  if (!t) return 'Not yet';
+  const ms = Date.now() - new Date(t).getTime();
+  if (Number.isNaN(ms)) return 'Not yet';
+  const min = Math.floor(ms / 60000);
+  if (min < 1) return 'Just now';
+  if (min < 60) return `${min} min ago`;
+  if (min < 1440) return `${Math.floor(min / 60)} h ago`;
+  return `${Math.floor(min / 1440)} d ago`;
+};
+const whenTitle = (t) => (t ? new Date(t).toLocaleString() : 'Not yet');
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const shortDate = (t) => { const d = new Date(t); return Number.isNaN(d.getTime()) ? '–' : `${d.getDate()} ${MONTHS[d.getMonth()]}`; };
+// A 7 d or 30 d figure is only real once that many days of checks exist.
+const windowComplete = (firstCheckAt, days) => {
+  if (!firstCheckAt) return false;
+  const first = new Date(firstCheckAt).getTime();
+  return !Number.isNaN(first) && Date.now() - first >= days * 86_400_000;
+};
+const windowPct = (v, complete, firstCheckAt) => {
+  if (complete) return v == null ? '–' : `${v.toFixed(2)}%`;
+  return firstCheckAt ? `since ${shortDate(firstCheckAt)}` : '–';
+};
 
 async function boot() {
   try {
@@ -168,31 +192,6 @@ function render() {
       <button class="btn danger" data-act="delete" data-id="${m.id}">Delete</button></div></td></tr>`;
   }).join('');
 }
-
-// The last check reads "2 min ago"; the full date is kept for the hover title.
-const when = (t) => {
-  if (!t) return 'Not yet';
-  const ms = Date.now() - new Date(t).getTime();
-  if (Number.isNaN(ms)) return 'Not yet';
-  const min = Math.floor(ms / 60000);
-  if (min < 1) return 'Just now';
-  if (min < 60) return `${min} min ago`;
-  if (min < 1440) return `${Math.floor(min / 60)} h ago`;
-  return `${Math.floor(min / 1440)} d ago`;
-};
-const whenTitle = (t) => (t ? new Date(t).toLocaleString() : 'Not yet');
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const shortDate = (t) => { const d = new Date(t); return Number.isNaN(d.getTime()) ? '–' : `${d.getDate()} ${MONTHS[d.getMonth()]}`; };
-// A 7 d or 30 d figure is only real once that many days of checks exist.
-const windowComplete = (firstCheckAt, days) => {
-  if (!firstCheckAt) return false;
-  const first = new Date(firstCheckAt).getTime();
-  return !Number.isNaN(first) && Date.now() - first >= days * 86_400_000;
-};
-const windowPct = (v, complete, firstCheckAt) => {
-  if (complete) return v == null ? '–' : `${v.toFixed(2)}%`;
-  return firstCheckAt ? `since ${shortDate(firstCheckAt)}` : '–';
-};
 
 $('monRows').addEventListener('click', async (e) => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
