@@ -169,13 +169,14 @@ function openForm(m = null) {
   $('formTitle').textContent = m ? `Edit ${m.name}` : 'Add monitor';
   $('fName').value = m?.name ?? ''; $('fUrl').value = m?.url ?? '';
   $('fInt').value = m?.interval_sec ?? 300; $('fStatus').value = m?.expected_status ?? 200; $('fKw').value = m?.keyword ?? '';
+  $('fClient').value = String(m?.client_id ?? ($('clientFilter').value === 'all' ? '' : $('clientFilter').value));
   $('formErr').hidden = true; $('monForm').hidden = false; $('fName').focus();
 }
 $('addBtn').addEventListener('click', () => openForm());
 $('cancelBtn').addEventListener('click', () => { $('monForm').hidden = true; editing = null; });
 $('monForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const body = { name: $('fName').value, url: $('fUrl').value, interval_sec: Number($('fInt').value), expected_status: Number($('fStatus').value), keyword: $('fKw').value };
+  const body = { name: $('fName').value, url: $('fUrl').value, interval_sec: Number($('fInt').value), expected_status: Number($('fStatus').value), keyword: $('fKw').value, client_id: $('fClient').value ? Number($('fClient').value) : null };
   const btn = $('saveBtn'); btn.disabled = true; $('formErr').hidden = true;
   try {
     if (editing) await api(`/api/monitors/${editing.id}`, { method: 'PATCH', body });
@@ -208,7 +209,9 @@ async function loadAlerts() {
 const REFRESH_MS = 30000;
 setInterval(() => {
   if (document.hidden || $('app').hidden) return;
-  if (!$('tab-alerts').hidden) loadAlerts(); else loadMonitors();
+  if (!$('tab-alerts').hidden) loadAlerts();
+  else if (!$('tab-clients').hidden) { if ($('clientForm').hidden) loadClients(); }
+  else if ($('monForm').hidden) loadMonitors();
 }, REFRESH_MS);
 
 boot();

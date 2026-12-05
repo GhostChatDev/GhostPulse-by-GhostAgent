@@ -41,7 +41,7 @@ table{width:100%;border-collapse:collapse;min-width:720px}th,td{padding:16px;tex
 thead th{border-top:0;color:var(--muted);font-weight:600}td.num{font-variant-numeric:tabular-nums}
 .pill{display:inline-block;padding:0 8px;border-radius:var(--r);font-weight:600}.pill.up{background:var(--soft);color:var(--accent-hover)}.pill.down{background:var(--danger-soft);color:var(--danger)}.pill.unknown,.pill.paused{background:var(--bg);color:var(--muted)}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.field{min-width:0}select{max-width:100%}.msg{overflow-wrap:anywhere}
 .head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:24px}
 .url{overflow-wrap:anywhere;color:var(--muted)}
 [hidden]{display:none!important}
