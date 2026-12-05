@@ -43,8 +43,9 @@ let pool; let server; let base; let j; let admin; let isolated;
 const originalDatabaseUrl = process.env.DATABASE_URL;
 
 test('database suite requires TEST_DATABASE_URL, not the ordinary app connection', () => {
-  if (!testDatabaseUrl) assert.equal(db, false);
+  assert.equal(db, Boolean(testDatabaseUrl));
   if (process.env.REQUIRE_TEST_DATABASE === '1') assert.ok(testDatabaseUrl, 'Agency checks must supply TEST_DATABASE_URL');
+  assert.ok(testDatabaseUrl, 'Database coverage NOT RUN: set TEST_DATABASE_URL to run migrations, CRUD, assignment and delete tests');
 });
 
 before(async () => {

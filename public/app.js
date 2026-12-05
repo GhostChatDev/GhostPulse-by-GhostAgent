@@ -134,6 +134,11 @@ function render() {
   $('sMs').textContent = mss.length ? `${Math.round(mss.reduce((a, b) => a + b, 0) / mss.length)} ms` : '–';
   const filter = $('clientFilter').value;
   const visible = monitors.filter((m) => filter === 'all' || String(m.client_id ?? '') === filter);
+  $('monEmptyTitle').textContent = filter === 'all' ? 'No monitors yet' : 'No monitors for this filter';
+  $('monEmptyHelp').textContent = filter === 'all'
+    ? 'Add a URL and GhostPulse will check it on its interval.'
+    : filter === '' ? 'Add a monitor without a client, or choose another filter above.'
+      : 'Add a monitor for this client, or choose another client above.';
   $('monEmpty').hidden = visible.length > 0;
   $('monTable').hidden = visible.length === 0;
   $('monRows').innerHTML = visible.map((m) => {

@@ -106,7 +106,7 @@ thead th{border-top:0;color:var(--muted);font-weight:600}td.num{font-variant-num
         <div class="actions"><button class="btn primary" id="saveBtn">Save monitor</button><button class="btn" type="button" id="cancelBtn">Cancel</button></div>
       </form>
       <div class="field filter"><label for="clientFilter">Filter by client</label><select id="clientFilter"><option value="all">All clients</option><option value="">No client</option></select></div>
-      <div id="monEmpty" class="card" hidden><h2>No monitors here yet</h2><p class="muted">Add a monitor for this client, or choose another client above.</p></div>
+      <div id="monEmpty" class="card" hidden><h2 id="monEmptyTitle">No monitors yet</h2><p id="monEmptyHelp" class="muted">Add a URL and GhostPulse will check it on its interval.</p></div>
       <div id="monErr" class="msg err" hidden role="alert"></div>
       <div class="table" id="monTable" hidden><table>
         <thead><tr><th>Monitor</th><th>Status</th><th>24 h</th><th>7 d</th><th>30 d</th><th>Avg ms</th><th>Last check</th><th>Actions</th></tr></thead>
