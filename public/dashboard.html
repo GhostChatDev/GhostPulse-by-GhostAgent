@@ -32,9 +32,10 @@ input[type=text],input[type=url],input[type=number],input[type=password],input[t
 .shell{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
 nav{background:var(--surface);border-right:1px solid var(--border);padding:24px 16px;display:flex;flex-direction:column;gap:8px}
 nav .tab{text-align:left;border:0;background:none}nav .tab[aria-current=page]{background:var(--soft);color:var(--accent-hover);font-weight:600}
+.nav-tabs{display:grid;gap:8px}.nav-overflow{display:none}.nav-overflow summary{list-style:none}.nav-overflow summary::-webkit-details-marker{display:none}.nav-overflow[open]{position:relative}.nav-overflow-menu{display:grid;gap:8px;margin-top:8px}.nav-overflow-menu .btn{width:100%;text-align:left;text-decoration:none}
 nav .spacer{flex:1}
 main{padding:32px;min-width:0}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:24px;align-items:stretch}.stats .stat{min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:24px;align-items:stretch;grid-auto-rows:1fr}.stats .stat{min-width:0;display:flex;flex-direction:column;justify-content:space-between}
 .stat .v{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums}
 .table{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r);background:var(--surface)}
 table{width:100%;border-collapse:collapse;min-width:720px}th,td{padding:16px;text-align:left;border-top:1px solid var(--border);vertical-align:middle}
@@ -75,12 +76,15 @@ thead th{border-top:0;color:var(--muted);font-weight:600}td.num{font-variant-num
 <div id="app" class="shell" hidden>
   <nav aria-label="Main">
     <div class="brand" style="margin-bottom:16px"><div class="logo" data-logo></div><strong data-name>GhostPulse</strong></div>
-    <button class="btn tab" data-tab="monitors" aria-current="page">Monitors</button>
-    <button class="btn tab" data-tab="clients">Clients</button>
-    <button class="btn tab" data-tab="alerts">Alert log</button>
-    <a class="btn tab" id="statusLink" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:flex;align-items:center">Public status page</a>
+    <div class="nav-tabs">
+      <button class="btn tab" data-tab="monitors" aria-current="page">Monitors</button>
+      <button class="btn tab" data-tab="clients">Clients</button>
+      <button class="btn tab" data-tab="alerts">Alert log</button>
+      <a class="btn tab" id="statusLink" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:flex;align-items:center">Public status page</a>
+    </div>
     <div class="spacer"></div>
-    <button class="btn" id="logout">Log out</button>
+    <button class="btn desktop-logout" id="logout">Log out</button>
+    <details class="nav-overflow"><summary class="btn">More</summary><div class="nav-overflow-menu"><button class="btn" id="logoutMobile">Log out</button></div></details>
   </nav>
   <main>
     <section id="tab-monitors">
