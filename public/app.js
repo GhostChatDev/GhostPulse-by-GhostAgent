@@ -194,6 +194,21 @@ function render() {
   }).join('');
 }
 
+// Honest windows: a 7 d or 30 d figure is only a percentage once that many days of real checks exist.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const shortDate = (t) => {
+  const d = new Date(t);
+  return Number.isNaN(d.getTime()) ? '–' : `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+};
+const windowComplete = (firstCheckAt, days) => {
+  const first = firstCheckAt ? new Date(firstCheckAt).getTime() : NaN;
+  return !Number.isNaN(first) && Date.now() - first >= days * 86_400_000;
+};
+const windowPct = (v, complete, firstCheckAt) => {
+  if (complete) return v == null ? '–' : `${Number(v).toFixed(2)}%`;
+  return firstCheckAt ? `since ${shortDate(firstCheckAt)}` : '–';
+};
+
 $('monRows').addEventListener('click', async (e) => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
   const m = monitors.find((x) => x.id === Number(b.dataset.id)); if (!m) return;
