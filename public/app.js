@@ -55,9 +55,10 @@ $('logout').addEventListener('click', async () => { await api('/api/logout', { m
 document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
   document.querySelectorAll('[data-tab]').forEach((x) => x.removeAttribute('aria-current'));
   b.setAttribute('aria-current', 'page');
-  $('tab-monitors').hidden = b.dataset.tab !== 'monitors';
-  $('tab-alerts').hidden = b.dataset.tab !== 'alerts';
-  if (b.dataset.tab === 'alerts') loadAlerts(); else loadMonitors();
+  for (const tab of ['monitors', 'clients', 'alerts']) $('tab-' + tab).hidden = b.dataset.tab !== tab;
+  if (b.dataset.tab === 'alerts') loadAlerts();
+  else if (b.dataset.tab === 'clients') loadClients();
+  else loadMonitors();
 }));
 
 async function loadMonitors() {

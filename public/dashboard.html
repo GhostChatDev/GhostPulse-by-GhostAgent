@@ -100,15 +100,37 @@ thead th{border-top:0;color:var(--muted);font-weight:600}td.num{font-variant-num
           <div class="field"><label for="fInt">Interval (seconds, at least 60)</label><input id="fInt" type="number" min="60" value="300"></div>
           <div class="field"><label for="fStatus">Expected status</label><input id="fStatus" type="number" min="100" max="599" value="200"></div>
           <div class="field"><label for="fKw">Keyword (optional)</label><input id="fKw" type="text" maxlength="200" placeholder="ok"></div>
+          <div class="field"><label for="fClient">Client</label><select id="fClient"><option value="">No client</option></select></div>
         </div>
         <div id="formErr" class="msg err" role="alert" hidden></div>
         <div class="actions"><button class="btn primary" id="saveBtn">Save monitor</button><button class="btn" type="button" id="cancelBtn">Cancel</button></div>
       </form>
-      <div id="monEmpty" class="card" hidden><h2>No monitors yet</h2><p class="muted">Add a URL and GhostPulse checks it on its interval.</p></div>
+      <div class="field filter"><label for="clientFilter">Filter by client</label><select id="clientFilter"><option value="all">All clients</option><option value="">No client</option></select></div>
+      <div id="monEmpty" class="card" hidden><h2>No monitors here yet</h2><p class="muted">Add a monitor for this client, or choose another client above.</p></div>
       <div id="monErr" class="msg err" hidden role="alert"></div>
       <div class="table" id="monTable" hidden><table>
         <thead><tr><th>Monitor</th><th>Status</th><th>24 h</th><th>7 d</th><th>30 d</th><th>Avg ms</th><th>Last check</th><th>Actions</th></tr></thead>
         <tbody id="monRows"></tbody></table></div>
+    </section>
+    <section id="tab-clients" hidden>
+      <div class="head"><h1>Clients</h1><button class="btn primary" id="addClient">Add client</button></div>
+      <div id="clientNotice" class="msg ok" role="status" hidden></div>
+      <form id="clientForm" class="card" style="margin-bottom:24px" hidden>
+        <h2 id="clientTitle">Add client</h2>
+        <div class="grid2">
+          <div class="field"><label for="cName">Name</label><input id="cName" type="text" required maxlength="120"></div>
+          <div class="field"><label for="cSlug">Slug (optional; generated from name)</label><input id="cSlug" type="text" maxlength="60" pattern="[a-z0-9]+(-[a-z0-9]+)*"></div>
+          <div class="field"><label for="cLogo">Logo URL (optional, HTTPS)</label><input id="cLogo" type="url"></div>
+          <div class="field"><label for="cAccent">Accent colour (optional, #RRGGBB)</label><input id="cAccent" type="text" maxlength="7" pattern="#[0-9A-Fa-f]{6}" placeholder="#0F7A57"></div>
+          <div class="field"><label for="cEmail">Contact email (optional)</label><input id="cEmail" type="email" maxlength="254"></div>
+        </div>
+        <div id="clientFormErr" class="msg err" role="alert" hidden></div>
+        <div class="actions"><button id="saveClient" class="btn primary">Save client</button><button id="cancelClient" type="button" class="btn">Cancel</button></div>
+      </form>
+      <div id="clientErr" class="msg err" role="alert" hidden></div>
+      <button id="retryClients" class="btn" hidden>Retry loading clients</button>
+      <div id="clientEmpty" class="card" hidden><h2>No clients yet</h2><p class="muted">Add your first client to organise their monitors. Existing monitors stay under “No client”.</p></div>
+      <div id="clientRows" class="client-list" aria-live="polite"></div>
     </section>
     <section id="tab-alerts" hidden>
       <div class="head"><h1>Alert log</h1></div>
