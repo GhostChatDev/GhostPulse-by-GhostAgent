@@ -141,7 +141,18 @@ thead th{border-top:0;color:var(--muted);font-weight:600}td.num{font-variant-num
         <div class="actions"><button class="btn primary" id="saveBtn">Save monitor</button><button class="btn" type="button" id="cancelBtn">Cancel</button></div>
       </form>
       <div class="field filter"><label for="clientFilter">Filter by client</label><select id="clientFilter"><option value="all">All clients</option><option value="">No client</option></select></div>
-      <div id="monEmpty" class="card" hidden><h2 id="monEmptyTitle">No monitors yet</h2><p id="monEmptyHelp" class="muted">Add a URL and GhostPulse will check it on its interval.</p></div>
+      <div id="monEmpty" class="card" hidden><h2 id="monEmptyTitle">No monitors yet</h2><p id="monEmptyHelp" class="muted">Add a URL and GhostPulse will check it on its interval.</p>
+        <div id="firstRun" hidden>
+          <h2>Add your first monitor</h2>
+          <ol style="padding-left:24px">
+            <li><strong>Choose a client.</strong> In Clients, add their name, contact email and optional Slack or Discord webhook.</li>
+            <li><strong>Add their website.</strong> Use Add monitor, enter its name and URL, then choose the client.</li>
+            <li><strong>Save and check.</strong> Save the monitor and press Check now. Client alerts start after two failed checks, including a quick confirmation; a successful check after a confirmed outage sends recovery.</li>
+          </ol>
+          <p class="muted">Just looking? Demo data adds one clearly labelled, paused monitor. No fake results, messages or live checks.</p>
+          <button class="btn" id="loadDemo" type="button">Load demo data</button>
+        </div>
+      </div>
       <div id="monErr" class="msg err" hidden role="alert"></div>
       <div class="table" id="monTable" hidden><table>
         <thead><tr><th>Monitor</th><th>Status</th><th>24 h</th><th>7 d</th><th>30 d</th><th>Avg ms</th><th>Last check</th><th>Actions</th></tr></thead>
@@ -158,6 +169,7 @@ thead th{border-top:0;color:var(--muted);font-weight:600}td.num{font-variant-num
           <div class="field"><label for="cLogo">Logo URL (optional, HTTPS)</label><input id="cLogo" type="url"></div>
           <div class="field"><label for="cAccent">Accent colour (optional, #RRGGBB)</label><input id="cAccent" type="text" maxlength="7" pattern="#[0-9A-Fa-f]{6}" placeholder="#0F7A57"></div>
           <div class="field"><label for="cEmail">Contact email (optional)</label><input id="cEmail" type="email" maxlength="254"></div>
+          <div class="field"><label for="cWebhook">Slack / Discord webhook (optional)</label><input id="cWebhook" type="url" autocomplete="off"><small class="muted">Private alert destination for this client.</small></div>
         </div>
         <div id="clientFormErr" class="msg err" role="alert" hidden></div>
         <div class="actions"><button id="saveClient" class="btn primary">Save client</button><button id="cancelClient" type="button" class="btn">Cancel</button></div>
@@ -169,7 +181,7 @@ thead th{border-top:0;color:var(--muted);font-weight:600}td.num{font-variant-num
     </section>
     <section id="tab-alerts" hidden>
       <div class="head"><h1>Alert log</h1></div>
-      <div id="alEmpty" class="card" hidden><h2>No alerts yet</h2><p class="muted">An email is sent after 3 failed checks in a row, and again on recovery.</p></div>
+      <div id="alEmpty" class="card" hidden><h2>No alerts yet</h2><p class="muted">Client alerts are sent after 2 failed checks in a row, and again on recovery.</p></div>
       <div id="alErr" class="msg err" hidden role="alert"></div>
       <div class="table" id="alTable" hidden><table>
         <thead><tr><th>Time</th><th>Monitor</th><th>Kind</th><th>Email</th></tr></thead><tbody id="alRows"></tbody></table></div>

@@ -23,13 +23,13 @@ async function loadClients() {
   try {
     await refreshClients();
     $('clientEmpty').hidden = clients.length > 0;
-    $('clientRows').innerHTML = clients.map((c) => `<article class="card client-row"><div><h2>${esc(c.name)}</h2><p class="muted">${esc(c.slug)} · ${c.monitor_count} monitor(s)</p>${c.contact_email ? `<p>${esc(c.contact_email)}</p>` : ''}</div><div class="actions"><button class="btn" data-client="edit" data-id="${c.id}">Edit</button><button class="btn danger" data-client="delete" data-id="${c.id}">Delete</button></div></article>`).join('');
+    $('clientRows').innerHTML = clients.map((c) => `<article class="card client-row"><div><h2>${esc(c.name)}</h2><p class="muted">${esc(c.slug)} · ${c.monitor_count} monitor(s)</p>${c.contact_email ? `<p>${esc(c.contact_email)}</p>` : ''}</div><div class="actions"><a class="btn" href="/api/clients/${c.id}/report">Monthly report</a><button class="btn" data-client="edit" data-id="${c.id}">Edit</button><button class="btn danger" data-client="delete" data-id="${c.id}">Delete</button></div></article>`).join('');
   } catch (e) { $('clientRows').textContent = ''; $('clientErr').textContent = `Couldn't load clients: ${e.message}`; $('clientErr').hidden = false; $('retryClients').hidden = false; }
 }
 function openClient(c = null) {
   editingClient = c;
   $('clientTitle').textContent = c ? 'Edit client' : 'Add client';
-  for (const [id, key] of [['cName','name'], ['cSlug','slug'], ['cLogo','logo_url'], ['cAccent','accent'], ['cEmail','contact_email']]) $(id).value = c?.[key] ?? '';
+  for (const [id, key] of [['cName','name'], ['cSlug','slug'], ['cLogo','logo_url'], ['cAccent','accent'], ['cEmail','contact_email'], ['cWebhook','webhook_url']]) $(id).value = c?.[key] ?? '';
   $('clientFormErr').hidden = true; $('clientForm').hidden = false; $('cName').focus();
 }
 $('addClient').addEventListener('click', () => openClient());
@@ -38,7 +38,7 @@ $('retryClients').addEventListener('click', loadClients);
 $('clientFilter').addEventListener('change', render);
 $('clientForm').addEventListener('submit', async (e) => {
   e.preventDefault(); $('saveClient').disabled = true; $('clientFormErr').hidden = true;
-  const body = { name: $('cName').value, slug: $('cSlug').value, logo_url: $('cLogo').value, accent: $('cAccent').value, contact_email: $('cEmail').value };
+  const body = { name: $('cName').value, slug: $('cSlug').value, logo_url: $('cLogo').value, accent: $('cAccent').value, contact_email: $('cEmail').value, webhook_url: $('cWebhook').value };
   try {
     await api(editingClient ? `/api/clients/${editingClient.id}` : '/api/clients', { method: editingClient ? 'PATCH' : 'POST', body });
     $('clientForm').hidden = true; editingClient = null;
@@ -80,7 +80,7 @@ function setBrand(b) {
 function notice(text, kind = 'ok') {
   const n = $('notice'); n.textContent = text; n.className = `msg ${kind}`; n.hidden = false;
 }
-const pct = (v) => (v == null ? '–' : `${v.toFixed(2)}%`);
+const pct = (v, covered = true) => (!covered || v == null ? '<span title="collecting data">—</span>' : `${v.toFixed(2)}%`);
 const when = (t) => (t ? new Date(t).toLocaleString() : 'Not yet');
 
 async function boot() {
@@ -124,7 +124,7 @@ document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click
 async function loadMonitors() {
   $('monErr').hidden = true;
   $('monRows').innerHTML = '<tr><td colspan="8" class="muted">Loading monitors…</td></tr>';
-  $('monTable').hidden = false; $('monEmpty').hidden = true;
+  $('monTable').hidden = false; $('monEmpty').hidden = true; $('firstRun').hidden = true;
   try {
     const result = await api('/api/monitors');
     monitors = result.monitors;
@@ -140,7 +140,7 @@ function render() {
   const active = monitors.filter((m) => !m.paused);
   $('sTotal').textContent = monitors.length;
   $('sDown').textContent = active.filter((m) => m.state === 'down').length;
-  const ups = active.map((m) => m.up24).filter((v) => v != null);
+  const ups = active.length && active.every((m) => m.coverage24 && m.up24 != null) ? active.map((m) => m.up24) : [];
   const mss = active.map((m) => m.avg24).filter((v) => v != null);
   $('sUp').textContent = ups.length ? pct(ups.reduce((a, b) => a + b, 0) / ups.length) : '–';
   $('sMs').textContent = mss.length ? `${Math.round(mss.reduce((a, b) => a + b, 0) / mss.length)} ms` : '–';
@@ -152,13 +152,14 @@ function render() {
     : filter === '' ? 'Add a monitor without a client, or choose another filter above.'
       : 'Add a monitor for this client, or choose another client above.';
   $('monEmpty').hidden = visible.length > 0;
+  $('firstRun').hidden = monitors.length > 0 || filter !== 'all';
   $('monTable').hidden = visible.length === 0;
   $('monRows').innerHTML = visible.map((m) => {
     const st = m.paused ? 'paused' : m.state;
     const label = { up: 'Up', down: 'Down', unknown: 'Waiting', paused: 'Paused' }[st] || st;
     return `<tr><td><strong>${esc(m.name)}</strong><div class="url">${esc(m.url)}</div><div class="muted">Client: ${esc(m.client_id == null ? 'No client' : (m.client_name ?? clients.find((c) => c.id === m.client_id)?.name ?? `Client #${m.client_id} (name unavailable)`))}</div></td>
       <td data-label="Status"><span class="pill ${st}">${label}</span></td>
-      <td class="num" data-label="24 h">${pct(m.up24)}</td><td class="num" data-label="7 d">${pct(m.up7)}</td><td class="num" data-label="30 d">${pct(m.up30)}</td>
+      <td class="num" data-label="24 h">${pct(m.up24, m.coverage24)}</td><td class="num" data-label="7 d">${pct(m.up7, m.coverage7)}</td><td class="num" data-label="30 d">${pct(m.up30, m.coverage30)}</td>
       <td class="num" data-label="Avg ms">${m.avg24 ?? '–'}</td><td data-label="Last check">${esc(when(m.last_checked_at))}${m.last_error ? `<div class="muted">${esc(m.last_error)}</div>` : ''}</td>
       <td><div class="actions"><button class="btn" data-act="edit" data-id="${m.id}">Edit</button>
       <button class="btn" data-act="pause" data-id="${m.id}">${m.paused ? 'Resume' : 'Pause'}</button>
@@ -190,6 +191,15 @@ function openForm(m = null) {
   $('formErr').hidden = true; $('monForm').hidden = false; $('fName').focus();
 }
 $('addBtn').addEventListener('click', () => openForm());
+$('loadDemo').addEventListener('click', async (e) => {
+  const b = e.currentTarget; b.disabled = true; b.textContent = 'Loading demo…';
+  try {
+    const r = await api('/api/demo', { method: 'POST' });
+    notice(r.created ? 'Demo data loaded. The example monitor is paused; no results are simulated.' : 'Monitors already exist. Your data was not changed.');
+    await loadMonitors();
+  } catch (err) { notice(`Could not load demo: ${err.message}`, 'err'); }
+  finally { b.disabled = false; b.textContent = 'Load demo data'; }
+});
 $('cancelBtn').addEventListener('click', () => { $('monForm').hidden = true; editing = null; });
 $('monForm').addEventListener('submit', async (e) => {
   e.preventDefault();
