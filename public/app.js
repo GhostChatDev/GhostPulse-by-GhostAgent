@@ -5,7 +5,11 @@ let editing = null;
 let clients = [];
 let editingClient = null;
 function clientOptions() {
-  const options = clients.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  const choices = [...clients];
+  for (const m of monitors) {
+    if (m.client_id != null && !choices.some((c) => c.id === m.client_id)) choices.push({ id: m.client_id, name: `Client #${m.client_id} (name unavailable)` });
+  }
+  const options = choices.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
   for (const [id, prefix] of [['fClient', '<option value="">No client</option>'], ['clientFilter', '<option value="all">All clients</option><option value="">No client</option>']]) {
     const value = $(id).value;
     $(id).innerHTML = prefix + options;
@@ -119,9 +123,14 @@ async function loadMonitors() {
   $('monRows').innerHTML = '<tr><td colspan="8" class="muted">Loading monitors…</td></tr>';
   $('monTable').hidden = false; $('monEmpty').hidden = true;
   try {
-    const [result] = await Promise.all([api('/api/monitors'), refreshClients()]);
+    const result = await api('/api/monitors');
     monitors = result.monitors;
     render();
+    // Client names enhance the list; they must not block existing monitors.
+    refreshClients().then(render).catch((e) => {
+      $('monErr').textContent = `Couldn't load clients: ${e.message}. Monitors are still available.`;
+      $('monErr').hidden = false;
+    });
   } catch (e) { $('monTable').hidden = true; $('monErr').textContent = `Couldn't load monitors: ${e.message}`; $('monErr').hidden = false; }
 }
 function render() {
@@ -134,7 +143,7 @@ function render() {
   $('sMs').textContent = mss.length ? `${Math.round(mss.reduce((a, b) => a + b, 0) / mss.length)} ms` : '–';
   const filter = $('clientFilter').value;
   const visible = monitors.filter((m) => filter === 'all' || String(m.client_id ?? '') === filter);
-  $('monEmptyTitle').textContent = filter === 'all' ? 'No monitors yet' : 'No monitors for this filter';
+  $('monEmptyTitle').textContent = filter === 'all' ? 'No monitors yet' : 'No monitors here yet';
   $('monEmptyHelp').textContent = filter === 'all'
     ? 'Add a URL and GhostPulse will check it on its interval.'
     : filter === '' ? 'Add a monitor without a client, or choose another filter above.'
