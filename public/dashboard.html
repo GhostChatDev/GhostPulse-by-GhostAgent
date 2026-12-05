@@ -68,6 +68,7 @@ thead th{border-top:0;color:var(--muted);font-weight:600}td.num{font-variant-num
     document.querySelectorAll('[data-theme-toggle]').forEach(function (b) { b.textContent = dark ? 'Light mode' : 'Dark mode'; b.setAttribute('aria-pressed', String(dark)); });
   }
   paint();
+  if (media && media.addEventListener) media.addEventListener('change', paint);
   document.addEventListener('DOMContentLoaded', function () {
     paint();
     document.querySelectorAll('[data-theme-toggle]').forEach(function (b) {

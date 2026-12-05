@@ -17,6 +17,9 @@ for (const [name, html] of [['dashboard', dashboard], ['status page', null]]) {
     assert.match(page, /data-theme-toggle/);
     assert.match(page, /localStorage\.setItem\(KEY/);
     assert.match(page, /--khaki:/);
+    // With no saved choice, the page must follow the device when it switches light/dark while open.
+    assert.match(page, /media\.addEventListener\('change', paint\)/);
+    assert.match(page, /var KEY = 'gp-theme'/);
   });
 }
 
