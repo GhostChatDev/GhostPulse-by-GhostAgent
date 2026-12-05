@@ -25,6 +25,13 @@ test('under 640px the nav is one row: no second row, no wrap', () => {
   assert.match(css, /\.nav-overflow-menu\{[^}]*position:absolute/, 'the overflow menu must float, not add a row');
 });
 
+test('when the status link is hidden on small screens, the overflow menu offers it with the real address', () => {
+  assert.match(mediaBlock('900px'), /#statusLink\{display:none/);
+  assert.match(html, /<details class="nav-overflow">[\s\S]*?id="statusLinkMobile"[\s\S]*?Public status page[\s\S]*?<\/details>/);
+  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.match(app, /\$\('statusLinkMobile'\)\.href = `\/status\/\$\{b\.slug\}`/);
+});
+
 test('Log out lives in the overflow menu on small screens and the three tabs stay visible', () => {
   assert.match(html, /<details class="nav-overflow">[\s\S]*?id="logoutMobile"[\s\S]*?<\/details>/);
   assert.match(mediaBlock('900px'), /\.desktop-logout\{display:none\}/);

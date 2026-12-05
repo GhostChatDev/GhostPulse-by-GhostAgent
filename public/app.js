@@ -75,6 +75,7 @@ function setBrand(b) {
   document.querySelectorAll('[data-logo]').forEach((n) => { n.innerHTML = b.logo ? `<img src="${esc(b.logo)}" alt="">` : ''; });
   document.documentElement.style.setProperty('--accent', b.accent);
   $('statusLink').href = `/status/${b.slug}`;
+  if ($('statusLinkMobile')) $('statusLinkMobile').href = `/status/${b.slug}`;
 }
 function notice(text, kind = 'ok') {
   const n = $('notice'); n.textContent = text; n.className = `msg ${kind}`; n.hidden = false;
