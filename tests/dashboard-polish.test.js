@@ -26,7 +26,8 @@ test('the last check reads "2 min ago", with the full date kept for the hover ti
   assert.equal(h.when(new Date(Date.now() - 5_000).toISOString()), 'Just now');
   assert.equal(h.when(null), 'Not yet');
   assert.match(h.whenTitle(twoMin), /\d{4}/, 'the hover title keeps the full date');
-  assert.match(app, /title="\$\{esc\(whenTitle\(m\.last_checked_at\)\)\}"/);
+  assert.match(app, /const fullDate = typeof whenTitle === 'function' \? whenTitle/);
+  assert.match(app, /title="\$\{esc\(fullDate\(m\.last_checked_at\)\)\}"/);
 });
 
 test('the 7 d and 30 d cells are filled from the honest window helper', () => {

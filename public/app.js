@@ -162,8 +162,8 @@ function render() {
   const honest = typeof windowComplete === 'function' && typeof windowPct === 'function';
   const window7 = (m) => (honest ? windowPct(m.up7, windowComplete(m.first_check_at, 7), m.first_check_at) : pct(m.up7));
   const window30 = (m) => (honest ? windowPct(m.up30, windowComplete(m.first_check_at, 30), m.first_check_at) : pct(m.up30));
-  // Hover title falls back to nothing when a test harness runs render() without the date helper.
-  const titleOf = (t) => (typeof whenTitle === 'function' ? whenTitle(t) : '');
+  // The hover title keeps the full date; harnesses that run render() alone get the same format.
+  const fullDate = typeof whenTitle === 'function' ? whenTitle : (t) => (t ? new Date(t).toLocaleString() : 'Not yet');
   $('sTotal').textContent = monitors.length;
   const downNow = active.filter((m) => m.state === 'down').length;
   $('statDown').textContent = downNow;
@@ -188,7 +188,7 @@ function render() {
     return `<tr><td><strong>${esc(m.name)}</strong><div class="url">${esc(m.url)}</div><div class="muted">Client: ${esc(m.client_id == null ? 'No client yet' : (m.client_name ?? clients.find((c) => c.id === m.client_id)?.name ?? `Client #${m.client_id} (name unavailable)`))}</div></td>
       <td data-label="Status"><span class="pill ${st}">${label}</span></td>
       <td class="num" data-label="24 h">${pct(m.up24)}</td><td class="num" data-label="7 d">${window7(m)}</td><td class="num" data-label="30 d">${window30(m)}</td>
-      <td class="num" data-label="Avg ms">${m.avg24 ?? '–'}</td><td data-label="Last check"><span title="${esc(whenTitle(m.last_checked_at))}">${esc(when(m.last_checked_at))}</span>${m.last_error ? `<div class="muted">${esc(m.last_error)}</div>` : ''}</td>
+      <td class="num" data-label="Avg ms">${m.avg24 ?? '–'}</td><td data-label="Last check"><span title="${esc(fullDate(m.last_checked_at))}">${esc(when(m.last_checked_at))}</span>${m.last_error ? `<div class="muted">${esc(m.last_error)}</div>` : ''}</td>
       <td><div class="actions"><button class="btn" data-act="edit" data-id="${m.id}">Edit</button>
       <button class="btn" data-act="pause" data-id="${m.id}">${m.paused ? 'Resume' : 'Pause'}</button>
       <button class="btn danger" data-act="delete" data-id="${m.id}">Delete</button></div></td></tr>`;
