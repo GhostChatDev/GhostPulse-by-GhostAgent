@@ -23,7 +23,7 @@ async function loadClients() {
   try {
     await refreshClients();
     $('clientEmpty').hidden = clients.length > 0;
-    $('clientRows').innerHTML = clients.map((c) => `<article class="card client-row"><div><h2>${esc(c.name)}</h2><p class="muted">${esc(c.slug)} · ${c.monitor_count} monitor(s)</p>${c.contact_email ? `<p>${esc(c.contact_email)}</p>` : ''}</div><div class="actions"><button class="btn" data-client="edit" data-id="${c.id}">Edit</button><button class="btn danger" data-client="delete" data-id="${c.id}">Delete</button></div></article>`).join('');
+    $('clientRows').innerHTML = clients.map((c) => `<article class="card client-row"><div><h2>${esc(c.name)}</h2><p class="muted">${esc(c.slug)} · ${c.monitor_count} monitor(s)</p>${c.contact_email ? `<p>${esc(c.contact_email)}</p>` : ''}</div><div class="actions"><a class="btn" href="/api/clients/${c.id}/report">Monthly report</a><button class="btn" data-client="edit" data-id="${c.id}">Edit</button><button class="btn danger" data-client="delete" data-id="${c.id}">Delete</button></div></article>`).join('');
   } catch (e) { $('clientRows').textContent = ''; $('clientErr').textContent = `Couldn't load clients: ${e.message}`; $('clientErr').hidden = false; $('retryClients').hidden = false; }
 }
 function openClient(c = null) {
