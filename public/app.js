@@ -80,7 +80,7 @@ function setBrand(b) {
 function notice(text, kind = 'ok') {
   const n = $('notice'); n.textContent = text; n.className = `msg ${kind}`; n.hidden = false;
 }
-const pct = (v) => (v == null ? '–' : `${v.toFixed(2)}%`);
+const pct = (v, covered = true) => (!covered || v == null ? '<span title="collecting data">—</span>' : `${v.toFixed(2)}%`);
 const when = (t) => (t ? new Date(t).toLocaleString() : 'Not yet');
 
 async function boot() {
