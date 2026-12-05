@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GhostPulse: uptime monitor</title>
 <style>
-:root{--bg:#F6F8F7;--surface:#FFFFFF;--border:#DDE5E1;--text:#14231D;--muted:#55665F;--accent:#0F7A57;--accent-hover:#0B6447;--soft:#E7F3EE;--danger:#B42318;--danger-soft:#FDECEA;--r:12px}
+:root{--bg:#F5F7F5;--surface:#FFFFFF;--border:#E1E7E3;--text:#14231D;--muted:#62716B;--accent:#0F7A57;--accent-hover:#0B6447;--soft:#E8F4EE;--danger:#B42318;--danger-soft:#FCEBE9;--r:18px;--shadow:0 8px 24px rgba(20,35,29,.06)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 h1{font-size:32px;line-height:1.2;margin:0 0 8px}h2{font-size:20px;margin:0 0 16px}
@@ -24,7 +24,7 @@ input[type=text],input[type=url],input[type=number],input[type=password],input[t
 .field{margin-bottom:16px}.muted{color:var(--muted)}
 .msg{padding:16px;border-radius:var(--r);margin-bottom:16px}.msg.err{background:var(--danger-soft);color:var(--danger)}.msg.ok{background:var(--soft);color:var(--accent-hover)}
 .login{min-height:100vh;display:grid;place-items:center;padding:16px}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:24px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:24px;box-shadow:var(--shadow)}
 .login .card{width:100%;max-width:440px}
 .brand{display:flex;align-items:center;gap:16px;margin-bottom:24px}.logo{width:40px;height:40px;border-radius:var(--r);background:var(--accent);display:grid;place-items:center;overflow:hidden}
 .logo img{width:100%;height:100%;object-fit:contain;background:#fff}
@@ -32,9 +32,10 @@ input[type=text],input[type=url],input[type=number],input[type=password],input[t
 .shell{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
 nav{background:var(--surface);border-right:1px solid var(--border);padding:24px 16px;display:flex;flex-direction:column;gap:8px}
 nav .tab{text-align:left;border:0;background:none}nav .tab[aria-current=page]{background:var(--soft);color:var(--accent-hover);font-weight:600}
+.nav-tabs{display:grid;gap:8px}.nav-overflow{display:none}.nav-overflow summary{list-style:none}.nav-overflow summary::-webkit-details-marker{display:none}.nav-overflow[open]{position:relative}.nav-overflow-menu{display:grid;gap:8px;margin-top:8px}.nav-overflow-menu .btn{width:100%;text-align:left;text-decoration:none}
 nav .spacer{flex:1}
 main{padding:32px;min-width:0}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:24px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:24px;align-items:stretch;grid-auto-rows:1fr}.stats .stat{min-width:0;display:flex;flex-direction:column;justify-content:space-between}
 .stat .v{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums}
 .table{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r);background:var(--surface)}
 table{width:100%;border-collapse:collapse;min-width:720px}th,td{padding:16px;text-align:left;border-top:1px solid var(--border);vertical-align:middle}
@@ -45,7 +46,9 @@ thead th{border-top:0;color:var(--muted);font-weight:600}td.num{font-variant-num
 .head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:24px}
 .url{overflow-wrap:anywhere;color:var(--muted)}
 [hidden]{display:none!important}
-@media (max-width:900px){.shell{grid-template-columns:1fr}nav{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--border);padding:16px}nav .spacer{display:none}.stats{grid-template-columns:1fr 1fr}main{padding:16px}.grid2{grid-template-columns:1fr}}
+@media (max-width:900px){.shell{grid-template-columns:1fr}nav{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--border);padding:16px}.nav-tabs{display:flex;flex:1;min-width:0;gap:4px}.nav-tabs .tab{min-width:0;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nav-tabs #statusLink{display:none!important}nav .spacer{display:none}.desktop-logout{display:none}.nav-overflow{display:block;flex:0 0 auto}.nav-overflow>summary{cursor:pointer}.stats{grid-template-columns:1fr 1fr}main{padding:16px}.grid2{grid-template-columns:1fr}}
+@media (max-width:640px){nav{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:8px;padding:8px 12px}nav .brand{flex:0 0 auto;margin:0!important;gap:0}nav .brand [data-name]{display:none}nav .brand .logo{width:32px;height:32px}.nav-tabs{flex:1 1 auto;min-width:0;gap:2px}.nav-tabs .tab{padding:8px 6px;font-size:14px}.nav-overflow{flex:0 0 auto;position:relative}.nav-overflow>summary{padding:8px 10px}.nav-overflow-menu{position:absolute;right:0;top:100%;z-index:20;min-width:160px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:8px;box-shadow:0 8px 24px rgba(15,23,42,.12)}}
+@media (max-width:360px){nav{padding:12px 8px}.nav-tabs .tab{padding-left:7px;padding-right:7px}}
 </style>
 </head>
 <body>
@@ -75,12 +78,15 @@ thead th{border-top:0;color:var(--muted);font-weight:600}td.num{font-variant-num
 <div id="app" class="shell" hidden>
   <nav aria-label="Main">
     <div class="brand" style="margin-bottom:16px"><div class="logo" data-logo></div><strong data-name>GhostPulse</strong></div>
-    <button class="btn tab" data-tab="monitors" aria-current="page">Monitors</button>
-    <button class="btn tab" data-tab="clients">Clients</button>
-    <button class="btn tab" data-tab="alerts">Alert log</button>
-    <a class="btn tab" id="statusLink" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:flex;align-items:center">Public status page</a>
+    <div class="nav-tabs">
+      <button class="btn tab" data-tab="monitors" aria-current="page">Monitors</button>
+      <button class="btn tab" data-tab="clients">Clients</button>
+      <button class="btn tab" data-tab="alerts">Alert log</button>
+      <a class="btn tab" id="statusLink" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:flex;align-items:center">Public status page</a>
+    </div>
     <div class="spacer"></div>
-    <button class="btn" id="logout">Log out</button>
+    <button class="btn desktop-logout" id="logout">Log out</button>
+    <details class="nav-overflow"><summary class="btn">More</summary><div class="nav-overflow-menu"><a class="btn" id="statusLinkMobile" href="#" target="_blank" rel="noopener">Public status page</a><button class="btn" id="logoutMobile">Log out</button></div></details>
   </nav>
   <main>
     <section id="tab-monitors">
