@@ -107,7 +107,9 @@ $('loginForm').addEventListener('submit', async (e) => {
   } catch (err) { $('loginErr').textContent = err.message; $('loginErr').hidden = false; }
   finally { btn.disabled = false; btn.textContent = 'Sign in'; }
 });
-$('logout').addEventListener('click', async () => { await api('/api/logout', { method: 'POST' }).catch(() => {}); show('login'); });
+async function logout() { await api('/api/logout', { method: 'POST' }).catch(() => {}); show('login'); }
+$('logout').addEventListener('click', logout);
+$('logoutMobile').addEventListener('click', async () => { await logout(); $('logoutMobile').closest('details').open = false; });
 
 document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
   document.querySelectorAll('[data-tab]').forEach((x) => x.removeAttribute('aria-current'));
