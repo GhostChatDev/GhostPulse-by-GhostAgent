@@ -81,9 +81,9 @@ function notice(text, kind = 'ok') {
   const n = $('notice'); n.textContent = text; n.className = `msg ${kind}`; n.hidden = false;
 }
 const pct = (v) => (v == null ? '–' : `${v.toFixed(2)}%`);
-// The last check reads "2 min ago"; the full date stays in the hover title.
 const when = (t) => {
-  const ms = t ? Date.now() - new Date(t).getTime() : NaN;
+  if (!t) return 'Not yet';
+  const ms = Date.now() - new Date(t).getTime();
   if (Number.isNaN(ms)) return 'Not yet';
   const min = Math.floor(ms / 60000);
   if (min < 1) return 'Just now';
@@ -91,7 +91,20 @@ const when = (t) => {
   if (min < 1440) return `${Math.floor(min / 60)} h ago`;
   return `${Math.floor(min / 1440)} d ago`;
 };
+// The full date stays in the hover title, where there is room for it.
 const whenTitle = (t) => (t ? new Date(t).toLocaleString() : 'Not yet');
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const shortDate = (t) => { const d = new Date(t); return Number.isNaN(d.getTime()) ? '–' : `${d.getDate()} ${MONTHS[d.getMonth()]}`; };
+// A 7 d or 30 d figure is only real once that many days of checks exist.
+const windowComplete = (firstCheckAt, days) => {
+  if (!firstCheckAt) return false;
+  const first = new Date(firstCheckAt).getTime();
+  return !Number.isNaN(first) && Date.now() - first >= days * 86_400_000;
+};
+const windowPct = (v, complete, firstCheckAt) => {
+  if (complete) return v == null ? '–' : `${v.toFixed(2)}%`;
+  return firstCheckAt ? `since ${shortDate(firstCheckAt)}` : '–';
+};
 
 async function boot() {
   try {
