@@ -9,7 +9,11 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 h1{font-size:32px;line-height:1.2;margin:0 0 8px}h2{font-size:20px;margin:0 0 16px}
-button,input{font:inherit}
+button,input,select{font:inherit}
+	select{width:100%;min-height:44px;padding:8px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface);color:var(--text)}
+	.client-list{display:grid;gap:16px}.client-row{display:flex;justify-content:space-between;align-items:center;gap:16px}.client-row>div{min-width:0}.client-row h2{margin-bottom:8px;overflow-wrap:anywhere}.client-row p{margin:0;overflow-wrap:anywhere}
+	.filter{max-width:360px;margin-bottom:24px}h2,strong{overflow-wrap:anywhere}
+	@media(max-width:600px){.client-row{align-items:stretch;flex-direction:column}.stats .card{padding:16px}.stat .v{font-size:20px}.table table,.table tbody,.table tr,.table td{display:block;min-width:0}.table thead{display:none}.table td{border:0;padding:8px 16px;overflow-wrap:anywhere}.table tr{border-top:1px solid var(--border);padding:8px 0}.table td[data-label]:before{content:attr(data-label) ': ';color:var(--muted)}}
 .btn{min-height:44px;padding:8px 16px;border-radius:var(--r);border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;transition:background .15s,border-color .15s}
 .btn:hover{border-color:var(--accent)}.btn:active{transform:translateY(1px)}.btn:disabled{opacity:.5;cursor:not-allowed}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn.primary:hover{background:var(--accent-hover)}
@@ -72,6 +76,7 @@ thead th{border-top:0;color:var(--muted);font-weight:600}td.num{font-variant-num
   <nav aria-label="Main">
     <div class="brand" style="margin-bottom:16px"><div class="logo" data-logo></div><strong data-name>GhostPulse</strong></div>
     <button class="btn tab" data-tab="monitors" aria-current="page">Monitors</button>
+    <button class="btn tab" data-tab="clients">Clients</button>
     <button class="btn tab" data-tab="alerts">Alert log</button>
     <a class="btn tab" id="statusLink" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:flex;align-items:center">Public status page</a>
     <div class="spacer"></div>
