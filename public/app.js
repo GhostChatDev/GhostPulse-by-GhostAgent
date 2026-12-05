@@ -81,7 +81,7 @@ function notice(text, kind = 'ok') {
   const n = $('notice'); n.textContent = text; n.className = `msg ${kind}`; n.hidden = false;
 }
 const pct = (v) => (v == null ? '–' : `${v.toFixed(2)}%`);
-const when = (t) => {
+function when(t) {
   if (!t) return 'Not yet';
   const ms = Date.now() - new Date(t).getTime();
   if (Number.isNaN(ms)) return 'Not yet';
@@ -90,17 +90,21 @@ const when = (t) => {
   if (min < 60) return `${min} min ago`;
   if (min < 1440) return `${Math.floor(min / 60)} h ago`;
   return `${Math.floor(min / 1440)} d ago`;
-};
-const whenTitle = (t) => (t ? new Date(t).toLocaleString() : 'Not yet');
+}
+// The full date stays in the hover title, where there is room for it.
+function whenTitle(t) { return t ? new Date(t).toLocaleString() : 'Not yet'; }
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const shortDate = (t) => { const d = new Date(t); return Number.isNaN(d.getTime()) ? '–' : `${d.getDate()} ${MONTHS[d.getMonth()]}`; };
+function shortDate(t) { const d = new Date(t); return Number.isNaN(d.getTime()) ? '–' : `${d.getDate()} ${MONTHS[d.getMonth()]}`; }
 // A 7 d or 30 d figure is only real once that many days of checks exist.
-const windowComplete = (firstCheckAt, days) => {
+function windowComplete(firstCheckAt, days) {
   if (!firstCheckAt) return false;
   const first = new Date(firstCheckAt).getTime();
   return !Number.isNaN(first) && Date.now() - first >= days * 86_400_000;
-};
-const windowPct = (v, complete, firstCheckAt) => (complete ? (v == null ? '–' : `${v.toFixed(2)}%`) : firstCheckAt ? `since ${shortDate(firstCheckAt)}` : '–');
+}
+function windowPct(v, complete, firstCheckAt) {
+  if (complete) return v == null ? '–' : `${v.toFixed(2)}%`;
+  return firstCheckAt ? `since ${shortDate(firstCheckAt)}` : '–';
+}
 
 async function boot() {
   try {
@@ -158,12 +162,10 @@ async function loadMonitors() {
 function render() {
   const active = monitors.filter((m) => !m.paused);
   // The 7 d / 30 d cells only show a percentage once that much real time has been checked.
-  // (Standalone callers that run render() without these helpers fall back to the plain figure.)
-  const honest = typeof windowComplete === 'function' && typeof windowPct === 'function';
-  const window7 = (m) => (honest ? windowPct(m.up7, windowComplete(m.first_check_at, 7), m.first_check_at) : pct(m.up7));
-  const window30 = (m) => (honest ? windowPct(m.up30, windowComplete(m.first_check_at, 30), m.first_check_at) : pct(m.up30));
-  // The hover title keeps the full date; harnesses that run render() alone get the same format.
-  const fullDate = typeof whenTitle === 'function' ? whenTitle : (t) => (t ? new Date(t).toLocaleString() : 'Not yet');
+  const window7 = (m) => windowPct(m.up7, windowComplete(m.first_check_at, 7), m.first_check_at);
+  const window30 = (m) => windowPct(m.up30, windowComplete(m.first_check_at, 30), m.first_check_at);
+  // The hover title keeps the full date.
+  const fullDate = whenTitle;
   $('sTotal').textContent = monitors.length;
   const downNow = active.filter((m) => m.state === 'down').length;
   $('statDown').textContent = downNow;
