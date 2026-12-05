@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GhostPulse: uptime monitor</title>
 <style>
-:root{--bg:#F6F8F7;--surface:#FFFFFF;--border:#DDE5E1;--text:#14231D;--muted:#55665F;--accent:#0F7A57;--accent-hover:#0B6447;--soft:#E7F3EE;--danger:#B42318;--danger-soft:#FDECEA;--r:12px}
+:root{--bg:#F5F7F5;--surface:#FFFFFF;--border:#E1E7E3;--text:#14231D;--muted:#62716B;--accent:#0F7A57;--accent-hover:#0B6447;--soft:#E8F4EE;--danger:#B42318;--danger-soft:#FCEBE9;--r:18px;--shadow:0 8px 24px rgba(20,35,29,.06)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 h1{font-size:32px;line-height:1.2;margin:0 0 8px}h2{font-size:20px;margin:0 0 16px}
@@ -24,7 +24,7 @@ input[type=text],input[type=url],input[type=number],input[type=password],input[t
 .field{margin-bottom:16px}.muted{color:var(--muted)}
 .msg{padding:16px;border-radius:var(--r);margin-bottom:16px}.msg.err{background:var(--danger-soft);color:var(--danger)}.msg.ok{background:var(--soft);color:var(--accent-hover)}
 .login{min-height:100vh;display:grid;place-items:center;padding:16px}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:24px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:24px;box-shadow:var(--shadow)}
 .login .card{width:100%;max-width:440px}
 .brand{display:flex;align-items:center;gap:16px;margin-bottom:24px}.logo{width:40px;height:40px;border-radius:var(--r);background:var(--accent);display:grid;place-items:center;overflow:hidden}
 .logo img{width:100%;height:100%;object-fit:contain;background:#fff}
