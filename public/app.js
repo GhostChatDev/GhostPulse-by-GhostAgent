@@ -81,7 +81,7 @@ function notice(text, kind = 'ok') {
   const n = $('notice'); n.textContent = text; n.className = `msg ${kind}`; n.hidden = false;
 }
 const pct = (v) => (v == null ? '–' : `${v.toFixed(2)}%`);
-function when(t) {
+const when = (t) => {
   if (!t) return 'Not yet';
   const ms = Date.now() - new Date(t).getTime();
   if (Number.isNaN(ms)) return 'Not yet';
@@ -90,21 +90,21 @@ function when(t) {
   if (min < 60) return `${min} min ago`;
   if (min < 1440) return `${Math.floor(min / 60)} h ago`;
   return `${Math.floor(min / 1440)} d ago`;
-}
+};
 // The full date stays in the hover title, where there is room for it.
-function whenTitle(t) { return t ? new Date(t).toLocaleString() : 'Not yet'; }
+const whenTitle = (t) => (t ? new Date(t).toLocaleString() : 'Not yet');
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-function shortDate(t) { const d = new Date(t); return Number.isNaN(d.getTime()) ? '–' : `${d.getDate()} ${MONTHS[d.getMonth()]}`; }
+const shortDate = (t) => { const d = new Date(t); return Number.isNaN(d.getTime()) ? '–' : `${d.getDate()} ${MONTHS[d.getMonth()]}`; };
 // A 7 d or 30 d figure is only real once that many days of checks exist.
-function windowComplete(firstCheckAt, days) {
+const windowComplete = (firstCheckAt, days) => {
   if (!firstCheckAt) return false;
   const first = new Date(firstCheckAt).getTime();
   return !Number.isNaN(first) && Date.now() - first >= days * 86_400_000;
-}
-function windowPct(v, complete, firstCheckAt) {
+};
+const windowPct = (v, complete, firstCheckAt) => {
   if (complete) return v == null ? '–' : `${v.toFixed(2)}%`;
   return firstCheckAt ? `since ${shortDate(firstCheckAt)}` : '–';
-}
+};
 
 async function boot() {
   try {
@@ -161,11 +161,6 @@ async function loadMonitors() {
 }
 function render() {
   const active = monitors.filter((m) => !m.paused);
-  // The 7 d / 30 d cells only show a percentage once that much real time has been checked.
-  const window7 = (m) => windowPct(m.up7, windowComplete(m.first_check_at, 7), m.first_check_at);
-  const window30 = (m) => windowPct(m.up30, windowComplete(m.first_check_at, 30), m.first_check_at);
-  // The hover title keeps the full date.
-  const fullDate = whenTitle;
   $('sTotal').textContent = monitors.length;
   const downNow = active.filter((m) => m.state === 'down').length;
   $('statDown').textContent = downNow;
@@ -187,10 +182,11 @@ function render() {
   $('monRows').innerHTML = visible.map((m) => {
     const st = m.paused ? 'paused' : m.state;
     const label = { up: 'Up', down: 'Down', unknown: 'Waiting', paused: 'Paused' }[st] || st;
+    // The 7 d / 30 d cells only show a percentage once that much real time has been checked.
     return `<tr><td><strong>${esc(m.name)}</strong><div class="url">${esc(m.url)}</div><div class="muted">Client: ${esc(m.client_id == null ? 'No client yet' : (m.client_name ?? clients.find((c) => c.id === m.client_id)?.name ?? `Client #${m.client_id} (name unavailable)`))}</div></td>
       <td data-label="Status"><span class="pill ${st}">${label}</span></td>
-      <td class="num" data-label="24 h">${pct(m.up24)}</td><td class="num" data-label="7 d">${window7(m)}</td><td class="num" data-label="30 d">${window30(m)}</td>
-      <td class="num" data-label="Avg ms">${m.avg24 ?? '–'}</td><td data-label="Last check"><span title="${esc(fullDate(m.last_checked_at))}">${esc(when(m.last_checked_at))}</span>${m.last_error ? `<div class="muted">${esc(m.last_error)}</div>` : ''}</td>
+      <td class="num" data-label="24 h">${pct(m.up24)}</td><td class="num" data-label="7 d">${windowPct(m.up7, windowComplete(m.first_check_at, 7), m.first_check_at)}</td><td class="num" data-label="30 d">${windowPct(m.up30, windowComplete(m.first_check_at, 30), m.first_check_at)}</td>
+      <td class="num" data-label="Avg ms">${m.avg24 ?? '–'}</td><td data-label="Last check"><span title="${esc(whenTitle(m.last_checked_at))}">${esc(when(m.last_checked_at))}</span>${m.last_error ? `<div class="muted">${esc(m.last_error)}</div>` : ''}</td>
       <td><div class="actions"><button class="btn" data-act="edit" data-id="${m.id}">Edit</button>
       <button class="btn" data-act="pause" data-id="${m.id}">${m.paused ? 'Resume' : 'Pause'}</button>
       <button class="btn danger" data-act="delete" data-id="${m.id}">Delete</button></div></td></tr>`;
