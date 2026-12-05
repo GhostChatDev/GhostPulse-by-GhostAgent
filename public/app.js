@@ -124,7 +124,7 @@ document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click
 async function loadMonitors() {
   $('monErr').hidden = true;
   $('monRows').innerHTML = '<tr><td colspan="8" class="muted">Loading monitors…</td></tr>';
-  $('monTable').hidden = false; $('monEmpty').hidden = true;
+  $('monTable').hidden = false; $('monEmpty').hidden = true; $('firstRun').hidden = true;
   try {
     const result = await api('/api/monitors');
     monitors = result.monitors;
@@ -152,6 +152,7 @@ function render() {
     : filter === '' ? 'Add a monitor without a client, or choose another filter above.'
       : 'Add a monitor for this client, or choose another client above.';
   $('monEmpty').hidden = visible.length > 0;
+  $('firstRun').hidden = monitors.length > 0 || filter !== 'all';
   $('monTable').hidden = visible.length === 0;
   $('monRows').innerHTML = visible.map((m) => {
     const st = m.paused ? 'paused' : m.state;
@@ -190,6 +191,15 @@ function openForm(m = null) {
   $('formErr').hidden = true; $('monForm').hidden = false; $('fName').focus();
 }
 $('addBtn').addEventListener('click', () => openForm());
+$('loadDemo').addEventListener('click', async (e) => {
+  const b = e.currentTarget; b.disabled = true; b.textContent = 'Loading demo…';
+  try {
+    const r = await api('/api/demo', { method: 'POST' });
+    notice(r.created ? 'Demo data loaded. The example monitor is paused; no results are simulated.' : 'Monitors already exist. Your data was not changed.');
+    await loadMonitors();
+  } catch (err) { notice(`Could not load demo: ${err.message}`, 'err'); }
+  finally { b.disabled = false; b.textContent = 'Load demo data'; }
+});
 $('cancelBtn').addEventListener('click', () => { $('monForm').hidden = true; editing = null; });
 $('monForm').addEventListener('submit', async (e) => {
   e.preventDefault();
