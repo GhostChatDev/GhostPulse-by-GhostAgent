@@ -11,7 +11,10 @@ const loadSource = source.slice(source.indexOf('async function loadMonitors() {'
 function harness(extra = {}) {
   const nodes = new Map();
   const $ = (id) => {
-    if (!nodes.has(id)) nodes.set(id, { hidden: true, value: '' });
+    if (!nodes.has(id)) nodes.set(id, {
+      hidden: true, value: '',
+      get options() { return [...(this.innerHTML || '').matchAll(/<option value="([^"]*)"/g)].map((m) => ({ value: m[1] })); },
+    });
     return nodes.get(id);
   };
   $('clientFilter').value = 'all';
