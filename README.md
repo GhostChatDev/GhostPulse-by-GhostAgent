@@ -1,12 +1,14 @@
 # GhostPulse
 
-Self-hosted uptime monitoring for web agencies: organise websites by client, send outage and recovery alerts, and share printable monthly reports. The agency owns the deployment and database.
+Uptime monitoring for small teams, built for web agencies. Self-host GhostPulse to organise websites by client, send outage and recovery alerts, and share printable monthly reports. The agency owns the deployment and database.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FGhostChatDev%2FGhostPulse-by-GhostAgent&env=DATABASE_URL,DASHBOARD_PASSWORD,SESSION_SECRET,CRON_SECRET,RESEND_API_KEY,ALERT_EMAIL,ALERT_FROM&project-name=ghostpulse)
 
 **Requirements:** Node.js 22, PostgreSQL, a Resend account with a verified sender, and a scheduler. Hosting, database and email services are separate from this source-code product. Confirm their current plans and limits before buying.
 
-## Buyer setup — three steps
+## Deploy on Vercel
+
+Buyer setup — three steps:
 
 1. **Prepare your services.** Create an empty PostgreSQL database (Neon or another provider), a Resend API key and verified sending address. Copy `.env.example` to `.env` and replace its example values. Set a strong `DASHBOARD_PASSWORD`, independent random `SESSION_SECRET` and `CRON_SECRET`, and your database and email settings. Never commit `.env`.
 2. **Deploy.** Use the Vercel button above, enter the environment variables, and deploy. The included `vercel.json` routes requests to the server and schedules `/api/cron` every minute. Choose a Vercel plan that supports this cron frequency. If using an external scheduler instead, remove the Vercel cron entry from your own deployment configuration and call `/api/cron` every minute with `Authorization: Bearer <your CRON_SECRET>`. Do not put the secret in the URL.
