@@ -30,11 +30,14 @@ test('"All systems operational" is written once, not under the ring as well', ()
   assert.doesNotMatch(html, /class="ring-label"/);
 });
 
-test('Checks, Incidents and Average response are three equal cards', () => {
+test('Checks, Incidents and Average response are three equal cards, stacked on a phone', () => {
   const html = render([complete]);
   assert.match(html, /\.stats\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
   assert.doesNotMatch(html, /stat-wide/);
   for (const label of ['Checks', 'Incidents', 'Average response']) assert.match(html, new RegExp(label));
+  // Phone: one card per row, never three squeezed across a 320px screen.
+  const phone = html.slice(html.indexOf('@media (max-width:520px)'));
+  assert.match(phone.slice(0, phone.indexOf('}')), /\.stats\{[^}]*grid-template-columns:minmax\(0,1fr\)/);
 });
 
 test('a few hours of checks never claim a 30-day 100%', () => {
