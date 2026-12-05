@@ -1,0 +1,59 @@
+[
+  {
+    "item": 3,
+    "for": "Dashboard supports adding and editing clients, with an empty state and long names",
+    "steps": [
+      {"click": "Clients"},
+      {"see": "No clients yet"},
+      {"click": "Add client"},
+      {"fill": "Name", "with": "Example agency client with a deliberately long name for responsive layout checks"},
+      {"click": "Save client"},
+      {"see": "0 monitor(s)"},
+      {"shot": "Client with no monitors"},
+      {"click": "Edit"},
+      {"fill": "Name", "with": "Example agency client with a deliberately long edited name for responsive layout checks"},
+      {"click": "Save client"},
+      {"reload": true},
+      {"click": "Clients"},
+      {"see": "Example agency client with a deliberately long edited name for responsive layout checks"}
+    ]
+  },
+  {
+    "item": 3,
+    "for": "Dashboard supports monitor assignment and filtering by client",
+    "steps": [
+      {"click": "Add monitor"},
+      {"fill": "Name", "with": "Agency test monitor"},
+      {"fill": "URL", "with": "https://example.com/"},
+      {"fill": "Client", "with": "Example agency client with a deliberately long edited name for responsive layout checks"},
+      {"click": "Save monitor"},
+      {"see": "Agency test monitor"},
+      {"reload": true},
+      {"fill": "Filter by client", "with": "Example agency client with a deliberately long edited name for responsive layout checks"},
+      {"see": "Agency test monitor"},
+      {"fill": "Filter by client", "with": "No client"},
+      {"see": "No monitors here yet"},
+      {"shot": "No client filter"}
+    ]
+  },
+  {
+    "item": 4,
+    "for": "Long client names and the monitor client field are usable on a phone",
+    "size": "phone",
+    "steps": [
+      {"click": "Clients"},
+      {"see": "Example agency client with a deliberately long edited name for responsive layout checks"},
+      {"click": "Edit"},
+      {"see": "Edit client"},
+      {"shot": "Phone client edit"},
+      {"click": "Cancel"},
+      {"click": "Monitors"},
+      {"click": "Edit"},
+      {"see": "Edit Agency test monitor"},
+      {"fill": "Client", "with": "No client"},
+      {"click": "Save monitor"},
+      {"fill": "Filter by client", "with": "No client"},
+      {"see": "Agency test monitor"}
+    ]
+  }
+]

@@ -9,7 +9,11 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 h1{font-size:32px;line-height:1.2;margin:0 0 8px}h2{font-size:20px;margin:0 0 16px}
-button,input{font:inherit}
+button,input,select{font:inherit}
+	select{width:100%;min-height:44px;padding:8px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface);color:var(--text)}
+	.client-list{display:grid;gap:16px}.client-row{display:flex;justify-content:space-between;align-items:center;gap:16px}.client-row>div{min-width:0}.client-row h2{margin-bottom:8px;overflow-wrap:anywhere}.client-row p{margin:0;overflow-wrap:anywhere}
+	.filter{max-width:360px;margin-bottom:24px}h2,strong{overflow-wrap:anywhere}
+	@media(max-width:600px){.client-row{align-items:stretch;flex-direction:column}.stats .card{padding:16px}.stat .v{font-size:20px}.table table,.table tbody,.table tr,.table td{display:block;min-width:0}.table thead{display:none}.table td{border:0;padding:8px 16px;overflow-wrap:anywhere}.table tr{border-top:1px solid var(--border);padding:8px 0}.table td[data-label]:before{content:attr(data-label) ': ';color:var(--muted)}}
 .btn{min-height:44px;padding:8px 16px;border-radius:var(--r);border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;transition:background .15s,border-color .15s}
 .btn:hover{border-color:var(--accent)}.btn:active{transform:translateY(1px)}.btn:disabled{opacity:.5;cursor:not-allowed}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn.primary:hover{background:var(--accent-hover)}
@@ -37,7 +41,7 @@ table{width:100%;border-collapse:collapse;min-width:720px}th,td{padding:16px;tex
 thead th{border-top:0;color:var(--muted);font-weight:600}td.num{font-variant-numeric:tabular-nums}
 .pill{display:inline-block;padding:0 8px;border-radius:var(--r);font-weight:600}.pill.up{background:var(--soft);color:var(--accent-hover)}.pill.down{background:var(--danger-soft);color:var(--danger)}.pill.unknown,.pill.paused{background:var(--bg);color:var(--muted)}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.field{min-width:0}select{max-width:100%}.msg{overflow-wrap:anywhere}
 .head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:24px}
 .url{overflow-wrap:anywhere;color:var(--muted)}
 [hidden]{display:none!important}
@@ -72,6 +76,7 @@ thead th{border-top:0;color:var(--muted);font-weight:600}td.num{font-variant-num
   <nav aria-label="Main">
     <div class="brand" style="margin-bottom:16px"><div class="logo" data-logo></div><strong data-name>GhostPulse</strong></div>
     <button class="btn tab" data-tab="monitors" aria-current="page">Monitors</button>
+    <button class="btn tab" data-tab="clients">Clients</button>
     <button class="btn tab" data-tab="alerts">Alert log</button>
     <a class="btn tab" id="statusLink" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:flex;align-items:center">Public status page</a>
     <div class="spacer"></div>
@@ -95,15 +100,37 @@ thead th{border-top:0;color:var(--muted);font-weight:600}td.num{font-variant-num
           <div class="field"><label for="fInt">Interval (seconds, at least 60)</label><input id="fInt" type="number" min="60" value="300"></div>
           <div class="field"><label for="fStatus">Expected status</label><input id="fStatus" type="number" min="100" max="599" value="200"></div>
           <div class="field"><label for="fKw">Keyword (optional)</label><input id="fKw" type="text" maxlength="200" placeholder="ok"></div>
+          <div class="field"><label for="fClient">Client</label><select id="fClient"><option value="">No client</option></select></div>
         </div>
         <div id="formErr" class="msg err" role="alert" hidden></div>
         <div class="actions"><button class="btn primary" id="saveBtn">Save monitor</button><button class="btn" type="button" id="cancelBtn">Cancel</button></div>
       </form>
-      <div id="monEmpty" class="card" hidden><h2>No monitors yet</h2><p class="muted">Add a URL and GhostPulse checks it on its interval.</p></div>
+      <div class="field filter"><label for="clientFilter">Filter by client</label><select id="clientFilter"><option value="all">All clients</option><option value="">No client</option></select></div>
+      <div id="monEmpty" class="card" hidden><h2 id="monEmptyTitle">No monitors yet</h2><p id="monEmptyHelp" class="muted">Add a URL and GhostPulse will check it on its interval.</p></div>
       <div id="monErr" class="msg err" hidden role="alert"></div>
       <div class="table" id="monTable" hidden><table>
         <thead><tr><th>Monitor</th><th>Status</th><th>24 h</th><th>7 d</th><th>30 d</th><th>Avg ms</th><th>Last check</th><th>Actions</th></tr></thead>
         <tbody id="monRows"></tbody></table></div>
+    </section>
+    <section id="tab-clients" hidden>
+      <div class="head"><h1>Clients</h1><button class="btn primary" id="addClient">Add client</button></div>
+      <div id="clientNotice" class="msg ok" role="status" hidden></div>
+      <form id="clientForm" class="card" style="margin-bottom:24px" hidden>
+        <h2 id="clientTitle">Add client</h2>
+        <div class="grid2">
+          <div class="field"><label for="cName">Name</label><input id="cName" type="text" required maxlength="120"></div>
+          <div class="field"><label for="cSlug">Slug (optional; generated from name)</label><input id="cSlug" type="text" maxlength="60" pattern="[a-z0-9]+(-[a-z0-9]+)*"></div>
+          <div class="field"><label for="cLogo">Logo URL (optional, HTTPS)</label><input id="cLogo" type="url"></div>
+          <div class="field"><label for="cAccent">Accent colour (optional, #RRGGBB)</label><input id="cAccent" type="text" maxlength="7" pattern="#[0-9A-Fa-f]{6}" placeholder="#0F7A57"></div>
+          <div class="field"><label for="cEmail">Contact email (optional)</label><input id="cEmail" type="email" maxlength="254"></div>
+        </div>
+        <div id="clientFormErr" class="msg err" role="alert" hidden></div>
+        <div class="actions"><button id="saveClient" class="btn primary">Save client</button><button id="cancelClient" type="button" class="btn">Cancel</button></div>
+      </form>
+      <div id="clientErr" class="msg err" role="alert" hidden></div>
+      <button id="retryClients" class="btn" hidden>Retry loading clients</button>
+      <div id="clientEmpty" class="card" hidden><h2>No clients yet</h2><p class="muted">Add your first client to organise their monitors. Existing monitors stay under “No client”.</p></div>
+      <div id="clientRows" class="client-list" aria-live="polite"></div>
     </section>
     <section id="tab-alerts" hidden>
       <div class="head"><h1>Alert log</h1></div>
