@@ -153,7 +153,7 @@ function render() {
   $('monRows').innerHTML = visible.map((m) => {
     const st = m.paused ? 'paused' : m.state;
     const label = { up: 'Up', down: 'Down', unknown: 'Waiting', paused: 'Paused' }[st] || st;
-    return `<tr><td><strong>${esc(m.name)}</strong><div class="url">${esc(m.url)}</div><div class="muted">Client: ${esc(clients.find((c) => c.id === m.client_id)?.name ?? 'No client')}</div></td>
+    return `<tr><td><strong>${esc(m.name)}</strong><div class="url">${esc(m.url)}</div><div class="muted">Client: ${esc(clients.find((c) => c.id === m.client_id)?.name ?? (m.client_id == null ? 'No client' : `Client #${m.client_id} (name unavailable)`))}</div></td>
       <td data-label="Status"><span class="pill ${st}">${label}</span></td>
       <td class="num" data-label="24 h">${pct(m.up24)}</td><td class="num" data-label="7 d">${pct(m.up7)}</td><td class="num" data-label="30 d">${pct(m.up30)}</td>
       <td class="num" data-label="Avg ms">${m.avg24 ?? '–'}</td><td data-label="Last check">${esc(when(m.last_checked_at))}${m.last_error ? `<div class="muted">${esc(m.last_error)}</div>` : ''}</td>
