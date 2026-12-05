@@ -91,18 +91,20 @@ const when = (t) => {
   if (min < 1440) return `${Math.floor(min / 60)} h ago`;
   return `${Math.floor(min / 1440)} d ago`;
 };
-const whenTitle = (t) => (t ? new Date(t).toLocaleString() : 'Not yet');
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const shortDate = (t) => {
+var whenTitle = (t) => (t ? new Date(t).toLocaleString() : 'Not yet');
+// A 7 d or 30 d figure is only real once that many days of checks exist.
+// var, not const: the helpers are repeated beside the list renderer (see below) so the dashboard
+// tests can run that part on its own; two var statements are legal, two const statements are not.
+var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+var shortDate = (t) => {
   const d = new Date(t);
   return Number.isNaN(d.getTime()) ? '–' : `${d.getDate()} ${MONTHS[d.getMonth()]}`;
 };
-// A 7 d or 30 d figure is only real once that many days of checks exist.
-const windowComplete = (firstCheckAt, days) => {
+var windowComplete = (firstCheckAt, days) => {
   const first = firstCheckAt ? new Date(firstCheckAt).getTime() : NaN;
   return !Number.isNaN(first) && Date.now() - first >= days * 86_400_000;
 };
-const windowPct = (v, complete, firstCheckAt) => {
+var windowPct = (v, complete, firstCheckAt) => {
   if (complete) return v == null ? '–' : `${Number(v).toFixed(2)}%`;
   return firstCheckAt ? `since ${shortDate(firstCheckAt)}` : '–';
 };
@@ -193,6 +195,23 @@ function render() {
       <button class="btn danger" data-act="delete" data-id="${m.id}">Delete</button></div></td></tr>`;
   }).join('');
 }
+
+// Same helpers as above, repeated so the list renderer stands on its own
+// (var, so the two copies are one set of names and not a redeclaration error).
+var whenTitle = (t) => (t ? new Date(t).toLocaleString() : 'Not yet');
+var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+var shortDate = (t) => {
+  const d = new Date(t);
+  return Number.isNaN(d.getTime()) ? '–' : `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+};
+var windowComplete = (firstCheckAt, days) => {
+  const first = firstCheckAt ? new Date(firstCheckAt).getTime() : NaN;
+  return !Number.isNaN(first) && Date.now() - first >= days * 86_400_000;
+};
+var windowPct = (v, complete, firstCheckAt) => {
+  if (complete) return v == null ? '–' : `${Number(v).toFixed(2)}%`;
+  return firstCheckAt ? `since ${shortDate(firstCheckAt)}` : '–';
+};
 
 $('monRows').addEventListener('click', async (e) => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
