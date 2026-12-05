@@ -140,7 +140,7 @@ function render() {
   const active = monitors.filter((m) => !m.paused);
   $('sTotal').textContent = monitors.length;
   $('sDown').textContent = active.filter((m) => m.state === 'down').length;
-  const ups = active.map((m) => m.up24).filter((v) => v != null);
+  const ups = active.length && active.every((m) => m.coverage24 && m.up24 != null) ? active.map((m) => m.up24) : [];
   const mss = active.map((m) => m.avg24).filter((v) => v != null);
   $('sUp').textContent = ups.length ? pct(ups.reduce((a, b) => a + b, 0) / ups.length) : '–';
   $('sMs').textContent = mss.length ? `${Math.round(mss.reduce((a, b) => a + b, 0) / mss.length)} ms` : '–';
@@ -158,7 +158,7 @@ function render() {
     const label = { up: 'Up', down: 'Down', unknown: 'Waiting', paused: 'Paused' }[st] || st;
     return `<tr><td><strong>${esc(m.name)}</strong><div class="url">${esc(m.url)}</div><div class="muted">Client: ${esc(m.client_id == null ? 'No client' : (m.client_name ?? clients.find((c) => c.id === m.client_id)?.name ?? `Client #${m.client_id} (name unavailable)`))}</div></td>
       <td data-label="Status"><span class="pill ${st}">${label}</span></td>
-      <td class="num" data-label="24 h">${pct(m.up24)}</td><td class="num" data-label="7 d">${pct(m.up7)}</td><td class="num" data-label="30 d">${pct(m.up30)}</td>
+      <td class="num" data-label="24 h">${pct(m.up24, m.coverage24)}</td><td class="num" data-label="7 d">${pct(m.up7, m.coverage7)}</td><td class="num" data-label="30 d">${pct(m.up30, m.coverage30)}</td>
       <td class="num" data-label="Avg ms">${m.avg24 ?? '–'}</td><td data-label="Last check">${esc(when(m.last_checked_at))}${m.last_error ? `<div class="muted">${esc(m.last_error)}</div>` : ''}</td>
       <td><div class="actions"><button class="btn" data-act="edit" data-id="${m.id}">Edit</button>
       <button class="btn" data-act="pause" data-id="${m.id}">${m.paused ? 'Resume' : 'Pause'}</button>
