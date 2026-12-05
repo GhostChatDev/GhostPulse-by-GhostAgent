@@ -162,6 +162,8 @@ function render() {
   const honest = typeof windowComplete === 'function' && typeof windowPct === 'function';
   const window7 = (m) => (honest ? windowPct(m.up7, windowComplete(m.first_check_at, 7), m.first_check_at) : pct(m.up7));
   const window30 = (m) => (honest ? windowPct(m.up30, windowComplete(m.first_check_at, 30), m.first_check_at) : pct(m.up30));
+  // Hover title falls back to nothing when a test harness runs render() without the date helper.
+  const titleOf = (t) => (typeof whenTitle === 'function' ? whenTitle(t) : '');
   $('sTotal').textContent = monitors.length;
   const downNow = active.filter((m) => m.state === 'down').length;
   $('statDown').textContent = downNow;
