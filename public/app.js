@@ -29,7 +29,7 @@ async function loadClients() {
 function openClient(c = null) {
   editingClient = c;
   $('clientTitle').textContent = c ? 'Edit client' : 'Add client';
-  for (const [id, key] of [['cName','name'], ['cSlug','slug'], ['cLogo','logo_url'], ['cAccent','accent'], ['cEmail','contact_email']]) $(id).value = c?.[key] ?? '';
+  for (const [id, key] of [['cName','name'], ['cSlug','slug'], ['cLogo','logo_url'], ['cAccent','accent'], ['cEmail','contact_email'], ['cWebhook','webhook_url']]) $(id).value = c?.[key] ?? '';
   $('clientFormErr').hidden = true; $('clientForm').hidden = false; $('cName').focus();
 }
 $('addClient').addEventListener('click', () => openClient());
@@ -38,7 +38,7 @@ $('retryClients').addEventListener('click', loadClients);
 $('clientFilter').addEventListener('change', render);
 $('clientForm').addEventListener('submit', async (e) => {
   e.preventDefault(); $('saveClient').disabled = true; $('clientFormErr').hidden = true;
-  const body = { name: $('cName').value, slug: $('cSlug').value, logo_url: $('cLogo').value, accent: $('cAccent').value, contact_email: $('cEmail').value };
+  const body = { name: $('cName').value, slug: $('cSlug').value, logo_url: $('cLogo').value, accent: $('cAccent').value, contact_email: $('cEmail').value, webhook_url: $('cWebhook').value };
   try {
     await api(editingClient ? `/api/clients/${editingClient.id}` : '/api/clients', { method: editingClient ? 'PATCH' : 'POST', body });
     $('clientForm').hidden = true; editingClient = null;
