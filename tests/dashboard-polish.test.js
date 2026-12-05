@@ -30,8 +30,10 @@ test('the last check reads "2 min ago", with the full date kept for the hover ti
 });
 
 test('the 7 d and 30 d cells are filled from the honest window helper', () => {
-  assert.match(app, /data-label="7 d">\$\{windowPct\(/);
-  assert.match(app, /data-label="30 d">\$\{windowPct\(/);
+  assert.match(app, /data-label="7 d">\$\{window7\(/);
+  assert.match(app, /data-label="30 d">\$\{window30\(/);
+  assert.match(app, /window7 = \(m\) => \(honest \? windowPct\(m\.up7, windowComplete\(m\.first_check_at, 7\)/);
+  assert.match(app, /window30 = \(m\) => \(honest \? windowPct\(m\.up30, windowComplete\(m\.first_check_at, 30\)/);
   assert.equal(h.windowPct(99.5, true, null), '99.50%');
   assert.match(h.windowPct(100, false, new Date(Date.UTC(2026, 11, 5, 16, 23)).toISOString()), /^since 5 Dec$/);
   assert.equal(h.windowPct(100, false, null), '–');

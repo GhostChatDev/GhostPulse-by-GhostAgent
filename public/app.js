@@ -157,10 +157,16 @@ async function loadMonitors() {
 }
 function render() {
   const active = monitors.filter((m) => !m.paused);
+  // The 7 d / 30 d cells only show a percentage once that much real time has been checked.
+  // (Standalone callers that run render() without these helpers fall back to the plain figure.)
+  const honest = typeof windowComplete === 'function' && typeof windowPct === 'function';
+  const window7 = (m) => (honest ? windowPct(m.up7, windowComplete(m.first_check_at, 7), m.first_check_at) : pct(m.up7));
+  const window30 = (m) => (honest ? windowPct(m.up30, windowComplete(m.first_check_at, 30), m.first_check_at) : pct(m.up30));
   $('sTotal').textContent = monitors.length;
   const downNow = active.filter((m) => m.state === 'down').length;
   $('statDown').textContent = downNow;
-  $('statDown').closest('.stat').classList.toggle('down', downNow > 0);
+  // parentElement is the card itself; red only when a monitor is actually down.
+  $('statDown').parentElement?.classList.toggle('down', downNow > 0);
   const ups = active.map((m) => m.up24).filter((v) => v != null);
   const mss = active.map((m) => m.avg24).filter((v) => v != null);
   $('sUp').textContent = ups.length ? pct(ups.reduce((a, b) => a + b, 0) / ups.length) : '–';
@@ -179,7 +185,7 @@ function render() {
     const label = { up: 'Up', down: 'Down', unknown: 'Waiting', paused: 'Paused' }[st] || st;
     return `<tr><td><strong>${esc(m.name)}</strong><div class="url">${esc(m.url)}</div><div class="muted">Client: ${esc(m.client_id == null ? 'No client yet' : (m.client_name ?? clients.find((c) => c.id === m.client_id)?.name ?? `Client #${m.client_id} (name unavailable)`))}</div></td>
       <td data-label="Status"><span class="pill ${st}">${label}</span></td>
-      <td class="num" data-label="24 h">${pct(m.up24)}</td><td class="num" data-label="7 d">${windowPct(m.up7, windowComplete(m.first_check_at, 7), m.first_check_at)}</td><td class="num" data-label="30 d">${windowPct(m.up30, windowComplete(m.first_check_at, 30), m.first_check_at)}</td>
+      <td class="num" data-label="24 h">${pct(m.up24)}</td><td class="num" data-label="7 d">${window7(m)}</td><td class="num" data-label="30 d">${window30(m)}</td>
       <td class="num" data-label="Avg ms">${m.avg24 ?? '–'}</td><td data-label="Last check"><span title="${esc(whenTitle(m.last_checked_at))}">${esc(when(m.last_checked_at))}</span>${m.last_error ? `<div class="muted">${esc(m.last_error)}</div>` : ''}</td>
       <td><div class="actions"><button class="btn" data-act="edit" data-id="${m.id}">Edit</button>
       <button class="btn" data-act="pause" data-id="${m.id}">${m.paused ? 'Resume' : 'Pause'}</button>
