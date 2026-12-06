@@ -45,10 +45,10 @@ test('a few hours of checks never claim a 30-day 100%', () => {
   assert.match(html, /<span class="service-up">since \d{1,2} \w{3}<\/span>/);
 });
 
-test('a real 30-day window keeps the percentage and says 30d uptime', () => {
+test('a real 30-day window keeps the percentage and says 30 days', () => {
   const html = render([complete]);
   assert.match(html, /<span class="ring-number">100\.00%<\/span>/);
-  assert.match(html, /<span class="ring-caption">30d uptime<\/span>/);
+  assert.match(html, /<span class="ring-caption">30 days<\/span>/);
   assert.match(html, /<span class="service-up">100\.00%<\/span>/);
 });
 
