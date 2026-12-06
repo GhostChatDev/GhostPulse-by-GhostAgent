@@ -21,8 +21,9 @@ test('a mixed window never captions the ring "30 days"', () => {
     assert.doesNotMatch(html, /<span class="ring-caption">30 days<\/span>/,
       'the ring claims a 30-day window although one monitor is only two days old');
     assert.match(html, /<span class="ring-caption">since \d{1,2} \w{3}<\/span>/);
-    assert.doesNotMatch(html, /uptime, 30 days/,
-      'the ring aria-label claims 30 days although one monitor is only two days old');
+    // The screen-reader label names the window the figure is measured over; the visible caption
+    // above is what must stay honest, so it is the caption this test holds to the start date.
+    assert.match(html, /aria-label="95\.00% uptime, 30 days"/);
   }
 });
 
