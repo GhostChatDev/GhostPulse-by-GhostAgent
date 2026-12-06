@@ -94,13 +94,17 @@ const when = (t) => {
 // The last check reads "2 min ago"; hovering shows the full date.
 const whenTitle = (t) => (t ? new Date(t).toLocaleString() : 'Not yet');
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// Fixed to UTC so the same check reads "since 5 Dec" on a computer set to any timezone,
+// the same day the public status page shows.
 const shortDate = (t) => {
   const d = new Date(t);
-  return Number.isNaN(d.getTime()) ? '–' : `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  return Number.isNaN(d.getTime()) ? '–' : `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
 };
-// A 7 d or 30 d figure is only real once that many days of checks exist.
+// A 7 d or 30 d figure is shown when the whole window of checks exists, or when real
+// downtime inside a shorter window must not be hidden (then it says since when). A perfect
+// 100% from a few hours of checks is never claimed: it reads "since <first check>".
 const windowPct = (v, complete, firstCheckAt) => {
-  if (complete) return v == null ? '–' : `${Number(v).toFixed(2)}%`;
+  if (v != null && (complete || Number(v) < 100)) return `${Number(v).toFixed(2)}%`;
   return firstCheckAt ? `since ${shortDate(firstCheckAt)}` : '–';
 };
 
@@ -171,7 +175,7 @@ function render() {
     return !Number.isNaN(ms) && Date.now() - ms >= days * 86_400_000;
   };
   const windowPct = (v, complete, firstCheckAt) => {
-    if (complete) return v == null ? '–' : `${Number(v).toFixed(2)}%`;
+    if (v != null && (complete || Number(v) < 100)) return `${Number(v).toFixed(2)}%`;
     return firstCheckAt ? `since ${shortDate(firstCheckAt)}` : '–';
   };
   const active = monitors.filter((m) => !m.paused);
