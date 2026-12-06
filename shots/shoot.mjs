@@ -55,6 +55,11 @@ for (const [name, vp] of [['p320', { width: 320, height: 720 }], ['desk', { widt
     await page.waitForTimeout(600);
     const key = name + route.replace(/\W/g, '-');
     await page.screenshot({ path: `shots/out/${key}.png`, fullPage: true });
+    // Close-ups, so the ring text and the cards can be looked at, not only measured.
+    for (const [part, sel] of [['ring', '.ring-wrap'], ['cards', '.stats']]) {
+      const el = page.locator(sel).first();
+      if (await el.count()) await el.screenshot({ path: `shots/out/${key}-${part}.png` }).catch(() => {});
+    }
     out[key] = await page.evaluate(() => {
       const doc = document.documentElement;
       const ring = document.querySelector('.ring');
