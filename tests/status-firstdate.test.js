@@ -12,9 +12,10 @@ const hours = 3_600_000;
 const ago = (ms) => new Date(Date.now() - ms);
 
 test('with Date values from the database, the caption names the earliest first check', () => {
-  // The later monitor starts on a Saturday, the earlier one on a Sunday: alphabetically wrong.
+  // Two days ago sorts BEFORE ten days ago as text ("Fri Dec 04" < "Thu Nov 26"), so a textual
+  // sort picks the later monitor. Both are inside 30 days, so the caption names a start date.
   const later = { name: 'Portal', state: 'up', checks30: 10, up30: 100, avg30: 80, first_check_at: ago(2 * 24 * hours) };
-  const earlier = { name: 'Website', state: 'up', checks30: 30, up30: 100, avg30: 90, first_check_at: ago(40 * 24 * hours) };
+  const earlier = { name: 'Website', state: 'up', checks30: 10, up30: 100, avg30: 90, first_check_at: ago(10 * 24 * hours) };
   const earliest = earlier.first_check_at;
   const expected = `${earliest.getUTCDate()} ${
     ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][earliest.getUTCMonth()]}`;

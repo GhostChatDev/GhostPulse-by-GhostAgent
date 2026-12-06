@@ -16,7 +16,11 @@ const out = `shots/out/dash-${w}`;
 const m = await p.evaluate(() => {
   const cards = [...document.querySelectorAll('.stat')].map((c) => {
     const r = c.getBoundingClientRect();
-    return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), t: c.innerText.replace(/\s+/g, ' ').trim().slice(0, 34) };
+    return {
+      x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height),
+      t: c.innerText.replace(/\s+/g, ' ').trim().slice(0, 34),
+      bg: getComputedStyle(c).backgroundColor,
+    };
   });
   const row = document.querySelector('#monRows tr');
   return {
@@ -30,6 +34,7 @@ const m = await p.evaluate(() => {
 console.log(w, JSON.stringify(m));
 writeFileSync(`${out}-measure.json`, JSON.stringify(m, null, 1));
 await p.locator('.stat').first().locator('xpath=..').screenshot({ path: `${out}-stats.png` });
+console.log(w, 'stats row tabs:', JSON.stringify(m.cards.map((c) => c.t).join(' | ')));
 const tr = p.locator('#monRows tr').first();
 if (await tr.count()) await tr.screenshot({ path: `${out}-monrow.png` });
 await b.close();
