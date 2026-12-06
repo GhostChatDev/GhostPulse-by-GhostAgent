@@ -81,7 +81,32 @@ function notice(text, kind = 'ok') {
   const n = $('notice'); n.textContent = text; n.className = `msg ${kind}`; n.hidden = false;
 }
 const pct = (v) => (v == null ? '–' : `${v.toFixed(2)}%`);
-const when = (t) => (t ? new Date(t).toLocaleString() : 'Not yet');
+// The last check reads "2 min ago"; the full date stays in the hover title.
+const when = (t) => {
+  const ms = t ? Date.now() - new Date(t).getTime() : NaN;
+  if (Number.isNaN(ms)) return 'Not yet';
+  const min = Math.floor(ms / 60000);
+  if (min < 1) return 'Just now';
+  if (min < 60) return `${min} min ago`;
+  if (min < 1440) return `${Math.floor(min / 60)} h ago`;
+  return `${Math.floor(min / 1440)} d ago`;
+};
+// The last check reads "2 min ago"; hovering shows the full date.
+const whenTitle = (t) => (t ? new Date(t).toLocaleString() : 'Not yet');
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// Fixed to UTC so the same check reads "since 5 Dec" on a computer set to any timezone,
+// the same day the public status page shows.
+const shortDate = (t) => {
+  const d = new Date(t);
+  return Number.isNaN(d.getTime()) ? '–' : `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+};
+// A 7 d or 30 d figure is shown when the whole window of checks exists, or when real
+// downtime inside a shorter window must not be hidden (then it says since when). A perfect
+// 100% from a few hours of checks is never claimed: it reads "since <first check>".
+const windowPct = (v, complete, firstCheckAt) => {
+  if (v != null && (complete || Number(v) < 100)) return `${Number(v).toFixed(2)}%`;
+  return firstCheckAt ? `since ${shortDate(firstCheckAt)}` : '–';
+};
 
 async function boot() {
   try {
@@ -137,9 +162,29 @@ async function loadMonitors() {
   } catch (e) { $('monTable').hidden = true; $('monErr').textContent = `Couldn't load monitors: ${e.message}`; $('monErr').hidden = false; }
 }
 function render() {
+  // Formatters repeated inside render() so the dashboard tests can run this one function alone.
+  const whenTitle = (t) => (t ? new Date(t).toLocaleString() : 'Not yet');
+  // UTC on purpose: the same check reads "since 5 Dec" in every timezone, as on the status page.
+  const shortDate = (t) => {
+    const d = new Date(t);
+    return Number.isNaN(d.getTime()) ? '–'
+      : `${d.getUTCDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()]}`;
+  };
+  // A 7 d or 30 d cell only shows a percentage once that many days of real checks exist.
+  const windowComplete = (t, days) => {
+    const ms = t ? new Date(t).getTime() : NaN;
+    return !Number.isNaN(ms) && Date.now() - ms >= days * 86_400_000;
+  };
+  const windowPct = (v, complete, firstCheckAt) => {
+    if (v != null && (complete || Number(v) < 100)) return `${Number(v).toFixed(2)}%`;
+    return firstCheckAt ? `since ${shortDate(firstCheckAt)}` : '–';
+  };
   const active = monitors.filter((m) => !m.paused);
   $('sTotal').textContent = monitors.length;
-  $('sDown').textContent = active.filter((m) => m.state === 'down').length;
+  const downNow = active.filter((m) => m.state === 'down').length;
+  $('statDown').textContent = downNow;
+  // parentElement is the card itself; red only when a monitor is actually down.
+  $('statDown').parentElement?.classList.toggle('down', downNow > 0);
   const ups = active.map((m) => m.up24).filter((v) => v != null);
   const mss = active.map((m) => m.avg24).filter((v) => v != null);
   $('sUp').textContent = ups.length ? pct(ups.reduce((a, b) => a + b, 0) / ups.length) : '–';
@@ -156,10 +201,11 @@ function render() {
   $('monRows').innerHTML = visible.map((m) => {
     const st = m.paused ? 'paused' : m.state;
     const label = { up: 'Up', down: 'Down', unknown: 'Waiting', paused: 'Paused' }[st] || st;
-    return `<tr><td><strong>${esc(m.name)}</strong><div class="url">${esc(m.url)}</div><div class="muted">Client: ${esc(m.client_id == null ? 'No client' : (m.client_name ?? clients.find((c) => c.id === m.client_id)?.name ?? `Client #${m.client_id} (name unavailable)`))}</div></td>
+    // The 7 d / 30 d cells only show a percentage once that much real time has been checked.
+    return `<tr><td><strong>${esc(m.name)}</strong><div class="url">${esc(m.url)}</div><div class="muted">Client: ${esc(m.client_id == null ? 'No client yet' : (m.client_name ?? clients.find((c) => c.id === m.client_id)?.name ?? `Client #${m.client_id} (name unavailable)`))}</div></td>
       <td data-label="Status"><span class="pill ${st}">${label}</span></td>
-      <td class="num" data-label="24 h">${pct(m.up24)}</td><td class="num" data-label="7 d">${pct(m.up7)}</td><td class="num" data-label="30 d">${pct(m.up30)}</td>
-      <td class="num" data-label="Avg ms">${m.avg24 ?? '–'}</td><td data-label="Last check">${esc(when(m.last_checked_at))}${m.last_error ? `<div class="muted">${esc(m.last_error)}</div>` : ''}</td>
+      <td class="num" data-label="24 h">${pct(m.up24)}</td><td class="num" data-label="7 d">${windowPct(m.up7, windowComplete(m.first_check_at, 7), m.first_check_at)}</td><td class="num" data-label="30 d">${windowPct(m.up30, windowComplete(m.first_check_at, 30), m.first_check_at)}</td>
+      <td class="num" data-label="Avg ms">${m.avg24 ?? '–'}</td><td data-label="Last check"><span title="${esc(whenTitle(m.last_checked_at))}">${esc(when(m.last_checked_at))}</span>${m.last_error ? `<div class="muted">${esc(m.last_error)}</div>` : ''}</td>
       <td><div class="actions"><button class="btn" data-act="edit" data-id="${m.id}">Edit</button>
       <button class="btn" data-act="pause" data-id="${m.id}">${m.paused ? 'Resume' : 'Pause'}</button>
       <button class="btn danger" data-act="delete" data-id="${m.id}">Delete</button></div></td></tr>`;

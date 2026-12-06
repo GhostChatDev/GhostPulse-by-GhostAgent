@@ -12,7 +12,8 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;transition:background .2s,color .2s}
 .stats .stat:nth-child(1){background:var(--hero);border-color:transparent;color:#fff}.stats .stat:nth-child(1) .muted{color:rgba(255,255,255,.85)}
-.stats .stat:nth-child(2){background:var(--danger-soft);border-color:transparent}.stats .stat:nth-child(3){background:var(--soft);border-color:transparent}.stats .stat:nth-child(4){background:var(--khaki-soft);border-color:transparent}
+.stats .stat:nth-child(2){background:color-mix(in srgb,var(--accent) 20%,var(--surface));border-color:transparent}.stats .stat:nth-child(2) .v{color:var(--accent-ink)}.stats .stat.down{background:var(--danger-soft)}.stats .stat.down .v{color:var(--danger)}
+.stats .stat:nth-child(3){background:var(--soft);border-color:transparent}.stats .stat:nth-child(4){background:var(--khaki-soft);border-color:transparent}
 .stat .muted{font-weight:600}.theme-toggle{white-space:nowrap}
 h1{font-size:32px;line-height:1.2;margin:0 0 8px}h2{font-size:20px;margin:0 0 16px}
 button,input,select{font:inherit}
@@ -123,7 +124,7 @@ thead th{border-top:0;color:var(--muted);font-weight:600}td.num{font-variant-num
       <div id="notice" class="msg" hidden role="status"></div>
       <div class="stats">
         <div class="card stat"><div class="muted">Monitors</div><div class="v" id="sTotal">0</div></div>
-        <div class="card stat"><div class="muted">Down now</div><div class="v" id="sDown">0</div></div>
+        <div class="card stat"><div class="muted">Down now</div><div class="v" id="statDown">0</div></div>
         <div class="card stat"><div class="muted">Uptime, 24 h</div><div class="v" id="sUp">–</div></div>
         <div class="card stat"><div class="muted">Avg response, 24 h</div><div class="v" id="sMs">–</div></div>
       </div>
