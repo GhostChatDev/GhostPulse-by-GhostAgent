@@ -1,9 +1,10 @@
-// Dashboard look: the real pixel boxes of the stats row and one monitor row, then a crop of each.
+// Dashboard look: element screenshots (no coordinates) of the stats row and the first monitor row, plus the numbers.
 import { chromium } from '/opt/ghost-check/node_modules/playwright-core/index.mjs';
+import { writeFileSync } from 'node:fs';
 
 const w = Number(process.argv[2] || 320);
 const b = await chromium.launch();
-const p = await b.newPage({ viewport: { width: w, height: 3000 } });
+const p = await b.newPage({ viewport: { width: w, height: 1000 } });
 await p.goto('file://' + process.cwd() + '/shots/out/dash.html');
 await p.evaluate(() => {
   for (const id of ['setup', 'login']) document.getElementById(id)?.remove();
@@ -11,15 +12,24 @@ await p.evaluate(() => {
   document.querySelectorAll('[hidden]').forEach((n) => { if (!n.closest('#setup,#login')) n.removeAttribute('hidden'); });
 });
 await p.waitForTimeout(300);
-const boxes = await p.evaluate(() => {
-  const box = (n) => { const r = n.getBoundingClientRect(); return { x: Math.round(r.x + scrollX), y: Math.round(r.y + scrollY), w: Math.round(r.width), h: Math.round(r.height) }; };
-  const stats = [...document.querySelectorAll('.stat')].map(box);
-  const row = document.querySelector('#monRows tr');
-  return { stats, row: row ? box(row) : null, rowText: row ? row.innerText.replace(/\n+/g, ' | ') : '' };
-});
-console.log(JSON.stringify(boxes));
 const out = `shots/out/dash-${w}`;
-await p.screenshot({ path: `${out}-full.png`, fullPage: true });
-const s0 = boxes.stats[0], s3 = boxes.stats.at(-1), r = boxes.row;
-(await import('node:fs')).writeFileSync(`${out}-crop.txt`, [s0 && `${s0.y - 8} ${s3.y + s3.h + 8 - (s0.y - 8)} statsrow`, r && `${r.y - 4} ${r.h + 8} monrow`].filter(Boolean).join('\n'));
+const m = await p.evaluate(() => {
+  const cards = [...document.querySelectorAll('.stat')].map((c) => {
+    const r = c.getBoundingClientRect();
+    return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), t: c.innerText.replace(/\s+/g, ' ').trim().slice(0, 34) };
+  });
+  const row = document.querySelector('#monRows tr');
+  return {
+    cards,
+    row: row ? row.innerText.replace(/\s+/g, ' ').trim() : '',
+    hoverTitles: row ? [...row.querySelectorAll('[title]')].map((n) => n.getAttribute('title')) : [],
+    scrollW: document.documentElement.scrollWidth,
+    docW: document.documentElement.clientWidth,
+  };
+});
+console.log(w, JSON.stringify(m));
+writeFileSync(`${out}-measure.json`, JSON.stringify(m, null, 1));
+await p.locator('.stat').first().locator('xpath=..').screenshot({ path: `${out}-stats.png` });
+const tr = p.locator('#monRows tr').first();
+if (await tr.count()) await tr.screenshot({ path: `${out}-monrow.png` });
 await b.close();
