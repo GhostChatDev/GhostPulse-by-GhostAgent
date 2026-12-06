@@ -3,7 +3,7 @@ import { chromium } from '/opt/ghost-check/node_modules/playwright-core/index.mj
 
 const w = Number(process.argv[2] || 320);
 const b = await chromium.launch();
-const p = await b.newPage({ viewport: { width: w, height: 900 } });
+const p = await b.newPage({ viewport: { width: w, height: 3000 } });
 await p.goto('file://' + process.cwd() + '/shots/out/dash.html');
 await p.evaluate(() => {
   for (const id of ['setup', 'login']) document.getElementById(id)?.remove();
@@ -19,6 +19,7 @@ const boxes = await p.evaluate(() => {
 });
 console.log(JSON.stringify(boxes));
 const out = `shots/out/dash-${w}`;
-if (boxes.stats[0]) await p.screenshot({ path: `${out}-statsrow.png`, clip: { x: 0, y: boxes.stats[0].y - 8, width: w, height: Math.min(900, boxes.stats.at(-1).y + boxes.stats.at(-1).h + 8 - boxes.stats[0].y + 8) } });
-if (boxes.row) await p.screenshot({ path: `${out}-monrow.png`, clip: { x: 0, y: boxes.row.y - 4, width: w, height: Math.min(700, boxes.row.h + 8) } });
+await p.screenshot({ path: `${out}-full.png`, fullPage: true });
+const s0 = boxes.stats[0], s3 = boxes.stats.at(-1), r = boxes.row;
+(await import('node:fs')).writeFileSync(`${out}-crop.txt`, [s0 && `${s0.y - 8} ${s3.y + s3.h + 8 - (s0.y - 8)} statsrow`, r && `${r.y - 4} ${r.h + 8} monrow`].filter(Boolean).join('\n'));
 await b.close();
