@@ -164,10 +164,11 @@ async function loadMonitors() {
 function render() {
   // Formatters repeated inside render() so the dashboard tests can run this one function alone.
   const whenTitle = (t) => (t ? new Date(t).toLocaleString() : 'Not yet');
+  // UTC on purpose: the same check reads "since 5 Dec" in every timezone, as on the status page.
   const shortDate = (t) => {
     const d = new Date(t);
     return Number.isNaN(d.getTime()) ? '–'
-      : `${d.getDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]}`;
+      : `${d.getUTCDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()]}`;
   };
   // A 7 d or 30 d cell only shows a percentage once that many days of real checks exist.
   const windowComplete = (t, days) => {
