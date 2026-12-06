@@ -1,11 +1,15 @@
 name: Ghost Screenshots
-# ghost-screenshots v2 (Ghost Code replaces this file only with the same or a newer version)
+# ghost-screenshots v5 (Ghost Code replaces this file only with the same or a newer version)
 on:
   push:
   workflow_dispatch:
 # Least privilege (zizmor): the token only reads the code; a job asks for more only when it needs it.
 permissions:
   contents: read
+# A newer push to the same branch stops the older run.
+concurrency:
+  group: ghost-screenshots-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   shots:
     permissions:
@@ -17,6 +21,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+          cache: ${{ hashFiles('package-lock.json') != '' && 'npm' || '' }}
       - name: What this commit is (app, static site, or no page yet)
         run: |
           kind=docs
@@ -34,14 +39,42 @@ jobs:
             static) echo "What this commit is: a static site (pages, no package.json, no server): no database, install or build; the folder is served and photographed." ;;
             *) echo "What this commit is: no page or app yet (only documents): nothing to photograph." ;;
           esac
+      # Keep the browser and its system packages between checks of this repository: the first check downloads them,
+      # later commits reuse them (the download alone took 20 s to over 100 s each time).
+      - name: Reuse the browser from earlier checks
+        if: env.GHOST_KIND != 'docs'
+        id: browser-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/ghost-apt
+          key: ghost-browser-${{ runner.os }}-playwright-1.58.2
+      # The browser installs while the app installs, builds and runs its tests ("Wait for the browser" picks it up
+      # before the photograph): after them, on its own, it took 19-21 s of every check.
+      - name: Install a real browser (in the background, while the app installs and builds)
+        if: env.GHOST_KIND != 'docs'
+        run: |
+          mkdir -p "$HOME/.cache/ghost-apt/partial"
+          printf 'Dir::Cache::Archives "%s/";\nAPT::Keep-Downloaded-Packages "true";\n' "$HOME/.cache/ghost-apt" | sudo tee /etc/apt/apt.conf.d/99ghost-cache >/dev/null
+          mkdir -p "$RUNNER_TEMP/shots"
+          date +%s > "$RUNNER_TEMP/ghost-browser-install.start"
+          (
+            set +e
+            cd "$RUNNER_TEMP/shots" && npm init -y >/dev/null && npm install --ignore-scripts playwright@1.58.2 && npx playwright install --with-deps chromium
+            code=$?
+            sudo chown -R "$(id -u):$(id -g)" "$HOME/.cache/ghost-apt" || true
+            sudo rm -f "$HOME/.cache/ghost-apt/lock" || true
+            echo "$code" > "$RUNNER_TEMP/ghost-browser-install.code" && mv "$RUNNER_TEMP/ghost-browser-install.code" "$RUNNER_TEMP/ghost-browser-install.exit"
+          ) > "$RUNNER_TEMP/ghost-browser-install.log" 2>&1 < /dev/null &
+          echo $! > "$RUNNER_TEMP/ghost-browser-install.pid"
+          echo "The browser install started in the background: it runs while the app installs, builds and runs its tests."
       - name: Start a database (only when the app uses Postgres)
         if: env.GHOST_KIND == 'app'
         run: |
           if { [ -f package.json ] && grep -qE '"(pg|postgres|@prisma/client|prisma|drizzle-orm|knex|sequelize|typeorm|@neondatabase/serverless|@vercel/postgres|@supabase/supabase-js)"' package.json; } || ls supabase/migrations/*.sql migrations/*.sql db/migrations/*.sql 2>/dev/null | grep -q .; then
             docker run -d --name ghost-db -e POSTGRES_PASSWORD=ghost -e POSTGRES_DB=app -p 5432:5432 postgres:17-alpine >/dev/null
-            # pg_isready says "ready" while the image's first-start server is still creating the app database,
-            # so wait until a real query on the app database answers over TCP (the final server).
-            for i in $(seq 1 60); do docker exec ghost-db psql -h 127.0.0.1 -U postgres -d app -c 'select 1' >/dev/null 2>&1 && break; sleep 1; done
+            for i in $(seq 1 40); do docker exec ghost-db pg_isready -U postgres -d app >/dev/null 2>&1 && break; sleep 1; done
             echo "DATABASE_URL=postgresql://postgres:ghost@127.0.0.1:5432/app" >> "$GITHUB_ENV"
             echo "Postgres is ready: DATABASE_URL is set for the build and the app's server."
           fi
@@ -197,7 +230,7 @@ jobs:
           GHOST_FN
           )"
           fntotal="$(printf '%s
-          ' "$fnres" | grep '^__total__|' | cut -d'|' -f2)"
+          ' "$fnres" | grep '^__total__|' | cut -d'|' -f2 || true)"
           if [ -z "$fntotal" ]; then
             echo "CHECK FAILED: the check's own database-function test didn't run (Ghost Code's check, not your app): $(printf '%s' "$fnres" | grep -m1 ERROR)"
             exit 1
@@ -414,27 +447,23 @@ jobs:
           if [ "$code" != 0 ]; then echo "FAIL: the app's own tests fail (\"$run\", exit $code). Fix the code or the test, whichever is wrong; a test is never deleted or skipped to get green. $off"; exit 1; fi
           if grep -qE '^(#|ℹ) tests 0$|No tests? (files? )?found' "$RUNNER_TEMP/app-tests.log"; then echo "FAIL: \"$run\" ran no tests: the test script finds no test files. Write the tests the task asks for, or fix the script's path."; exit 1; fi
           echo "App tests: passed."
-      # Keep the browser and its system packages between checks of this repository: the first check downloads them,
-      # later commits reuse them (the download alone took 20 s to over 100 s each time).
-      - name: Reuse the browser from earlier checks
-        if: env.GHOST_KIND != 'docs'
-        id: browser-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cache/ms-playwright
-            ~/.cache/ghost-apt
-          key: ghost-browser-${{ runner.os }}-playwright-1.58.2
-      - name: Install a real browser
+      - name: Wait for the browser
         if: env.GHOST_KIND != 'docs'
         run: |
-          mkdir -p "$HOME/.cache/ghost-apt/partial"
-          printf 'Dir::Cache::Archives "%s/";\nAPT::Keep-Downloaded-Packages "true";\n' "$HOME/.cache/ghost-apt" | sudo tee /etc/apt/apt.conf.d/99ghost-cache >/dev/null
-          mkdir -p "$RUNNER_TEMP/shots" && cd "$RUNNER_TEMP/shots"
-          npm init -y >/dev/null && npm install --ignore-scripts playwright@1.58.2
-          npx playwright install --with-deps chromium
-          sudo chown -R "$(id -u):$(id -g)" "$HOME/.cache/ghost-apt" || true
-          sudo rm -f "$HOME/.cache/ghost-apt/lock" || true
+          waited=0; pid=$(cat "$RUNNER_TEMP/ghost-browser-install.pid" 2>/dev/null || true)
+          deadline=$(( $(cat "$RUNNER_TEMP/ghost-browser-install.start" 2>/dev/null || date +%s) + ${GHOST_BROWSER_WAIT_S:-600} ))
+          while [ ! -f "$RUNNER_TEMP/ghost-browser-install.exit" ] && kill -0 "$pid" 2>/dev/null && [ "$(date +%s)" -lt "$deadline" ]; do sleep 1; waited=$((waited + 1)); done
+          cat "$RUNNER_TEMP/ghost-browser-install.log" 2>/dev/null || true
+          if [ ! -f "$RUNNER_TEMP/ghost-browser-install.exit" ]; then
+            echo "FAIL: the check's browser install did not finish (stopped, or still running ${GHOST_BROWSER_WAIT_S:-600} s after it started; its log so far is above). This is the check's own computer (the browser download or Ubuntu's packages), not the app."
+            exit 1
+          fi
+          code=$(cat "$RUNNER_TEMP/ghost-browser-install.exit")
+          if [ "$code" != 0 ]; then
+            echo "FAIL: the check could not install its browser (exit $code; its log is above). This is the check's own computer (the browser download or Ubuntu's packages), not the app."
+            exit 1
+          fi
+          echo "The browser is ready: waited $waited s for it after the app's install, build and tests."
       - name: Keep the browser for the next check
         if: env.GHOST_KIND != 'docs' && steps.browser-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -541,6 +570,8 @@ jobs:
           const SERVER_LIMIT = Number(process.env.SERVER_WAIT_MS) || 90000;
           const startServer = async () => {
             const env = Object.assign({}, process.env, { PORT: String(SERVER_PORT), HOST: "127.0.0.1", HOSTNAME: "127.0.0.1", BROWSER: "none", NODE_ENV: process.env.NODE_ENV || "production" });
+            // The repository's own test-only password (lib/code/test-password.ts), only to the app this check starts here.
+            if (TEST_PW && TEST_PW.pass) env[TEST_PW.name] = TEST_PW.pass;
             const child = spawn("npm", ["start"], { cwd: BASE, env: env, stdio: ["ignore", "pipe", "pipe"], detached: true });
             serverChild = child;
             const keep = (d) => { serverOut = (serverOut + d.toString()).slice(-8000); };
@@ -568,6 +599,27 @@ jobs:
           };
           process.on("exit", () => { if (serverChild) { try { process.kill(-serverChild.pid, "SIGKILL"); } catch {} } });
           const pkg = await readFile(path.join(BASE, "package.json"), "utf8").then((t) => JSON.parse(t)).catch(() => null);
+
+          function testPasswordOf(envExample, realEnv) {
+            for (const line of String(envExample || "").split(/\r?\n/)) {
+              const m = /^\s*(?:export\s+)?((?:[A-Z][A-Z0-9_]*)?PASSWORD)\s*=\s*(.*)$/.exec(line);
+              if (!m) continue;
+              const value = m[2].trim().replace(/^(["'])(.*)\1$/, "$2");
+              if (!/^test-only-/.test(value)) continue;
+              const rest = value.slice("test-only-".length);
+              if (!/^[a-z]{1,12}(-[a-z]{1,12}){0,4}$/.test(rest)) return { name: m[1], refused: "its value doesn't look like a test-only placeholder (lowercase words joined by hyphens only)" };
+              if (realEnv && realEnv[m[1]]) return { name: m[1], refused: m[1] + " is already set in the real environment" };
+              return { name: m[1], pass: value };
+            }
+            return null;
+          }
+          function isLocalUrl(u) {
+            try { const x = new URL(String(u || "")); return x.protocol === "http:" && x.hostname === "127.0.0.1"; } catch { return false; }
+          }
+
+          // An app with a password and no sign-up: a TEST-ONLY password its .env.example declares, given only to the app this
+          // check starts itself (npm start, on 127.0.0.1). Never printed: the report names the variable, never the value.
+          const TEST_PW = pkg && pkg.scripts && pkg.scripts.start && !process.env.GHOST_STATIC ? testPasswordOf(await readFile(path.join(BASE, ".env.example"), "utf8").catch(() => ""), process.env) : null;
 
           // Not the app: a native iPhone/Mac or Android app, whose web page (if any) is a separate page. Ai-Alarm-Clock, a Swift
           // iPhone app with a stray index.html, had its real build fail while this check photographed that page and passed. A
@@ -818,8 +870,24 @@ jobs:
             // Some apps go back to the login form after signing up.
             if (!inside) inside = await logIn(page, CREDS.pass);
             // A login with no way to sign up (an admin password): a stranger can't get in, and that is by design.
-            if (!inside) { r.result = canSignUp ? "can't get in" : "login only (no sign-up to test)"; return r; }
-            r.steps.push("signed up and logged in");
+            // No sign-up: the repository's test-only password, only on the app this check started on 127.0.0.1.
+            // The page the password is typed into, and every form's resolved send address, must be on 127.0.0.1 too.
+            const formLocal = async () => isLocalUrl(page.url()) && (await page.evaluate(() => [...document.forms].map((f) => f.action)).catch(() => null) || [null]).every(isLocalUrl);
+            const pwReady = !inside && !canSignUp && TEST_PW && TEST_PW.pass && report.server;
+            const testPw = pwReady && isLocalUrl(url) && (await formLocal()) ? TEST_PW : null;
+            if (testPw) {
+              // Never let the test password leave 127.0.0.1: once it is typed, every request to another address is stopped
+              // (it could be in a header or encoded in a body, so the request is never read for it).
+              await page.context().route("**/*", (route) => isLocalUrl(route.request().url()) ? route.fallback() : route.abort());
+              inside = await logIn(page, testPw.pass);
+            }
+            if (!inside) {
+              if (canSignUp) r.result = "can't get in";
+              else r.result = "login only (no sign-up to test): dashboard screens not checked" + (testPw ? " (the test-only password in .env.example (" + testPw.name + ") did not sign in)" : pwReady ? " (the sign-in page or its form is not on 127.0.0.1, so the test-only password was not used)" : TEST_PW && TEST_PW.refused ? " (the test-only password in .env.example was refused: " + TEST_PW.refused + ")" : " (no test-only password in .env.example)");
+              return r;
+            }
+            if (testPw) { CREDS.pass = testPw.pass; r.steps.push("signed in with the test-only password (" + testPw.name + " in .env.example)"); }
+            else r.steps.push("signed up and logged in");
             await page.reload({ waitUntil: "load" }).catch(() => {});
             await page.waitForTimeout(WAIT * 1200);
             if (await askingPassword(page)) { r.result = "logged out by a reload"; return r; }
